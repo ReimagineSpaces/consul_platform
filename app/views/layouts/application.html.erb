@@ -12,6 +12,10 @@
 
     <%= raw setting["html.per_page_code_head"] %>
     <%= render Layout::CookiesConsent::Vendors::ScriptsComponent.new %>
+
+    <%= tag.meta name: "arcgis_api_key", content: Rails.application.secrets.arcgis_api_key if Rails.application.secrets.arcgis_api_key.present? %>
+    <%= javascript_include_tag "https://unpkg.com/esri-leaflet@3/dist/esri-leaflet.js" %>
+
   </head>
   <body class="<%= yield(:body_class) %> public">
     <%= render Layout::SkipToMainContentComponent.new %>
