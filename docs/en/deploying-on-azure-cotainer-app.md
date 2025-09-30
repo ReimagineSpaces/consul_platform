@@ -1,11 +1,14 @@
-The following instructions will guide you through deploying the Consul Democracy Platform on Azure Container Apps (ACA) using a PostgreSQL Flexible Server in a VNet.
+The following instructions describe how to deploy the Consul Democracy Platform on Azure Container Apps (ACA) using a PostgreSQL Flexible Server in a virtual network (VNet).
 
-The result of this deployment is _not_ production-ready and is intended for demonstration and testing purposes only. For a production deployment, additional considerations should be implemented.
+This deployment is _not production-ready_. It is intended only for demonstration and testing purposes. For a production deployment, you should apply additional security, scalability, and operational considerations.
 
-This deployment uses development settings and should not be used in a production environment.
+All commands are expected to be run from a Bash shell in the root directory of this repository.
 
 # Preparation
 
+## Environment variables
+
+Set the following variables according to your preferences:
 ```bash
 RG="consuldemocracy-tmp"
 LOCATION="westeurope"
@@ -37,6 +40,21 @@ ACR_NAME=reimagineconsulacrtmp
 DOCKER_TAG="0.0.1-alpha"
 ```
 
+## Log in to Azure and Azure Container Registry
+Log in to Azure and select your subscription:
+```bash
+az login
+```
+
+Log in to ACR:
+```bash
+az acr login -n $ACR_NAME
+```
+
+# First-time deployment to Azure Container Apps
+
+## Register resource providers
+
 Register `Microsoft.OperationalInsights`, `Microsoft.App`, and `Microsoft.Storage` resource providers
 if not already done:
 ```bash
@@ -45,17 +63,7 @@ az provider register -n Microsoft.App --wait
 az provider register -n Microsoft.Storage --wait
 ```
 
-
-# Log in to Azure
-
-Log in to Azure and select your subscription:
-
-```bash
-az login
-```
-
-
-# Create VNet, delegate subnet
+## Create VNet, delegate subnet
 
 ```bash
 az network vnet create \
@@ -68,7 +76,7 @@ az network vnet subnet create \
   --delegations Microsoft.DBforPostgreSQL/flexibleServers
 ```
 
-# Create PostgreSQL Flexible Server in VNet
+## Create PostgreSQL Flexible Server in VNet
 
 ```bash
 az postgres flexible-server create \
@@ -99,7 +107,7 @@ Retrieve the PostgreSQL server's fully qualified domain name (FQDN) for later us
 PG_HOST=$(az postgres flexible-server show -g "$RG" -n "$PG_SERVER" --query fullyQualifiedDomainName -o tsv)
 ```
 
-# Create Azure Container Apps Environment in a delegated subnet
+## Create Azure Container Apps Environment in a delegated subnet
 
 Create an ACA-dedicated delegated subnet:
 ```bash
@@ -125,7 +133,7 @@ az containerapp env create \
   --infrastructure-subnet-resource-id "$ACA_SUBNET_ID"
 ```
 
-# Configure blob storage
+## Configure blob storage
 
 Create a storage account and a blob container:
 ```bash
@@ -150,7 +158,7 @@ STORAGE_KEY=$(az storage account keys list \
   --query "[0].value" -o tsv)
 ```
 
-# Set up Azure Container Registry
+## Set up Azure Container Registry
 Create an Azure Container Registry (ACR) and enable admin user for now. In a production scenario, consider using a more secure approach such as Azure AD authentication or managed identities.
 
 ```bash
@@ -170,12 +178,7 @@ ACR_PASS=$(az acr credential show -n $ACR_NAME --query "passwords[0].value" -o t
 ACR_LOGIN_SERVER=$(az acr show -n $ACR_NAME --query loginServer -o tsv)
 ```
 
-# Build Docker image and push to ACR
-
-Log in to ACR:
-```bash
-az acr login -n $ACR_NAME
-```
+## Build Docker image and push to ACR
 
 Build and tag the Docker image:
 ```bash
@@ -189,7 +192,7 @@ Push the Docker image to ACR:
 docker push $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
 ```
 
-# Database migration Container App Job
+## Database migration Container App Job
 The following command creates a one-off Container App Job to run the database creation and migrations.
 This job will connect to the PostgreSQL Flexible Server using the provided credentials and run the
 necessary migrations to set up the database schema.
@@ -244,7 +247,7 @@ Go to the Azure portal, navigate to the migration job, and ensure that the job h
 ![Database migration job execution history](../img/azure_deployment/db-migration-job-history.png)
 You can also check the logs of the job execution.
 
-# Database seeding Container App Job (optional)
+## Database seeding Container App Job (optional)
 The following command creates a one-off Container App Job to run the database seeding.
 The database will be populated with sample data for testing and demonstration purposes.
 This step is optional and can be skipped.
@@ -299,7 +302,7 @@ Go to the Azure portal, navigate to the seed job, and ensure that the job has co
 ![Database seed job execution history](../img/azure_deployment/db-seed-job-history.png)
 You can also check the logs of the job execution.
 
-# Create the main Container App
+## Create the main Container App
 
 Finally, create the main Container App that will run the Consul Democracy Platform application.
 
@@ -331,3 +334,53 @@ FQDN=$(az containerapp show -g "$RG" -n "$ACA_APP_NAME" \
   --query "properties.configuration.ingress.fqdn" -o tsv)
 echo https://$FQDN
 ```
+
+# Updating the application
+
+To update the application with a new version, build and push a new Docker image to ACR with an updated tag, then run the following command to update the Container App.
+
+Don't forget to execute the steps as described in the preparation section.
+
+Update the Docker image tag variable, e.g.:
+```bash
+DOCKER_TAG="0.0.2-alpha"
+```
+
+Build the Docker image:
+```bash
+POSTGRES_PASSWORD=$PG_ADMIN_PASSWORD \
+docker buildx bake deployment \
+  --set deployment.tags=$ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
+```
+
+Push the Docker image to ACR:
+```bash
+docker push $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
+```
+
+Update the Container App to use the new image:
+```bash
+az containerapp update -g $RG -n $ACA_APP_NAME \
+  --image $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
+```
+
+(Optionally) restart the Container App:
+```bash
+az containerapp revision restart -g $RG -n $ACA_APP_NAME
+```
+
+> [!TIP]
+> Changes to the database schema may require running the migration job.
+>
+> Modify the migration job, so it only runs migrations and skips database creation
+> (this step has only to be done once):
+> ```bash
+> az containerapp job update \
+>  -g "$RG" -n "$JOB_MIGRATE" \
+>  --args bundle exec rake db:migrate
+> ```
+>
+> Run the migration job (if needed):
+> ```bash
+> az containerapp job start -g "$RG" -n "$JOB_MIGRATE"
+> ```
