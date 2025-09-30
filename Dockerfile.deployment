@@ -1,0 +1,9 @@
+FROM consul-base
+
+RUN mkdir -p tmp/cache tmp/pids tmp/sockets log && \
+    chown -R consul:consul /var/www/consul
+
+COPY --chown=consul:consul config/database.yml.example ./config/database.yml
+COPY --chown=consul:consul config/secrets-deploy.yml ./config/secrets.yml
+
+RUN git config --system --add safe.directory /usr/local/bundle/bundler/gems/azure-storage-ruby-*
