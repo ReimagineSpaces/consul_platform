@@ -9,6 +9,7 @@ All commands are expected to be run from a Bash shell in the root directory of t
 ## Environment variables
 
 Set the following variables according to your preferences:
+
 ```bash
 RG="consuldemocracy-tmp"
 LOCATION="westeurope"
@@ -41,12 +42,15 @@ DOCKER_TAG="0.0.1-alpha"
 ```
 
 ## Log in to Azure and Azure Container Registry
+
 Log in to Azure and select your subscription:
+
 ```bash
 az login
 ```
 
 Log in to ACR:
+
 ```bash
 az acr login -n $ACR_NAME
 ```
@@ -57,6 +61,7 @@ az acr login -n $ACR_NAME
 
 Register `Microsoft.OperationalInsights`, `Microsoft.App`, and `Microsoft.Storage` resource providers
 if not already done:
+
 ```bash
 az provider register -n Microsoft.OperationalInsights --wait
 az provider register -n Microsoft.App --wait
@@ -95,6 +100,7 @@ az postgres flexible-server create \
 ```
 
 Configure PostgreSQL parameters for the application:
+
 ```bash
 az postgres flexible-server parameter set \
   -g "$RG" -s "$PG_SERVER" \
@@ -103,6 +109,7 @@ az postgres flexible-server parameter set \
 ```
 
 Retrieve the PostgreSQL server's fully qualified domain name (FQDN) for later use:
+
 ```bash
 PG_HOST=$(az postgres flexible-server show -g "$RG" -n "$PG_SERVER" --query fullyQualifiedDomainName -o tsv)
 ```
@@ -110,6 +117,7 @@ PG_HOST=$(az postgres flexible-server show -g "$RG" -n "$PG_SERVER" --query full
 ## Create Azure Container Apps Environment in a delegated subnet
 
 Create an ACA-dedicated delegated subnet:
+
 ```bash
 az network vnet subnet create \
   -g $RG --vnet-name $VNET_NAME --name $ACA_SUBNET \
@@ -123,11 +131,6 @@ Create the ACA environment in the delegated subnet:
 ACA_SUBNET_ID=$(az network vnet subnet show -g $RG --vnet-name $VNET_NAME -n $ACA_SUBNET --query id -o tsv)
 echo ACA_SUBNET_ID: $ACA_SUBNET_ID
 
-if [ -z "$ACA_SUBNET_ID" ]; then
-  echo "ACA_SUBNET_ID is empty. Exiting."
-  exit 1
-fi
-
 az containerapp env create \
   -g $RG -n $ACA_ENVNAME -l $LOCATION \
   --infrastructure-subnet-resource-id "$ACA_SUBNET_ID"
@@ -136,6 +139,7 @@ az containerapp env create \
 ## Configure blob storage
 
 Create a storage account and a blob container:
+
 ```bash
 az storage account create \
   -n $STORAGE_ACCT \
@@ -151,6 +155,7 @@ az storage container create \
 ```
 
 Retrieve the storage account key for later use:
+
 ```bash
 STORAGE_KEY=$(az storage account keys list \
   -g $RG \
@@ -159,6 +164,7 @@ STORAGE_KEY=$(az storage account keys list \
 ```
 
 ## Set up Azure Container Registry
+
 Create an Azure Container Registry (ACR) and enable admin user for now. In a production scenario, consider using a more secure approach such as Azure AD authentication or managed identities.
 
 ```bash
@@ -172,6 +178,7 @@ az acr create -g $RG -n $ACR_NAME \
 ```
 
 Store the ACR login details for later use:
+
 ```bash
 ACR_USER=$(az acr show -n $ACR_NAME --query name -o tsv)
 ACR_PASS=$(az acr credential show -n $ACR_NAME --query "passwords[0].value" -o tsv)
@@ -181,6 +188,7 @@ ACR_LOGIN_SERVER=$(az acr show -n $ACR_NAME --query loginServer -o tsv)
 ## Build Docker image and push to ACR
 
 Build and tag the Docker image:
+
 ```bash
 POSTGRES_PASSWORD=$PG_ADMIN_PASSWORD \
 docker buildx bake deployment \
@@ -188,11 +196,13 @@ docker buildx bake deployment \
 ```
 
 Push the Docker image to ACR:
+
 ```bash
 docker push $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
 ```
 
 ## Database migration Container App Job
+
 The following command creates a one-off Container App Job to run the database creation and migrations.
 This job will connect to the PostgreSQL Flexible Server using the provided credentials and run the
 necessary migrations to set up the database schema.
@@ -227,6 +237,7 @@ az containerapp job create \
 ```
 
 Run the migration job and stream the logs to monitor progress:
+
 ```bash
 az containerapp job start -g "$RG" -n "$JOB_MIGRATE"
 EXEC=$(az containerapp job execution list -g "$RG" -n "$JOB_MIGRATE" \
@@ -248,6 +259,7 @@ Go to the Azure portal, navigate to the migration job, and ensure that the job h
 You can also check the logs of the job execution.
 
 ## Database seeding Container App Job (optional)
+
 The following command creates a one-off Container App Job to run the database seeding.
 The database will be populated with sample data for testing and demonstration purposes.
 This step is optional and can be skipped.
@@ -282,6 +294,7 @@ az containerapp job create \
 ```
 
 Run the seeding job and stream the logs to monitor progress:
+
 ```bash
 az containerapp job start -g "$RG" -n "$JOB_SEED"
 EXEC=$(az containerapp job execution list -g "$RG" -n "$JOB_SEED" \
@@ -329,6 +342,7 @@ az containerapp create -g $RG -n $ACA_APP_NAME \
 ```
 
 Run the following commands to retrieve the FQDN of the Container App and access the application in your web browser:
+
 ```bash
 FQDN=$(az containerapp show -g "$RG" -n "$ACA_APP_NAME" \
   --query "properties.configuration.ingress.fqdn" -o tsv)
@@ -342,11 +356,13 @@ To update the application with a new version, build and push a new Docker image 
 Don't forget to execute the steps as described in the preparation section.
 
 Update the Docker image tag variable, e.g.:
+
 ```bash
 DOCKER_TAG="0.0.2-alpha"
 ```
 
 Build the Docker image:
+
 ```bash
 POSTGRES_PASSWORD=$PG_ADMIN_PASSWORD \
 docker buildx bake deployment \
@@ -354,17 +370,20 @@ docker buildx bake deployment \
 ```
 
 Push the Docker image to ACR:
+
 ```bash
 docker push $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
 ```
 
 Update the Container App to use the new image:
+
 ```bash
 az containerapp update -g $RG -n $ACA_APP_NAME \
   --image $ACR_LOGIN_SERVER/$ACA_APP_NAME:$DOCKER_TAG
 ```
 
 (Optionally) restart the Container App:
+
 ```bash
 az containerapp revision restart -g $RG -n $ACA_APP_NAME
 ```
@@ -374,6 +393,7 @@ az containerapp revision restart -g $RG -n $ACA_APP_NAME
 >
 > Modify the migration job, so it only runs migrations and skips database creation
 > (this step has only to be done once):
+>
 > ```bash
 > az containerapp job update \
 >  -g "$RG" -n "$JOB_MIGRATE" \
@@ -381,6 +401,7 @@ az containerapp revision restart -g $RG -n $ACA_APP_NAME
 > ```
 >
 > Run the migration job (if needed):
+>
 > ```bash
 > az containerapp job start -g "$RG" -n "$JOB_MIGRATE"
 > ```
