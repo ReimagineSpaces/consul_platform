@@ -24,3 +24,9 @@
 ###### Other gems ######
 #
 # Add your custom gem dependencies here
+
+# Deprecated:
+# gem 'azure-storage-blob', '~> 2.0', '>= 2.0.3'
+
+gem 'azure-storage-common', github: 'honeyankit/azure-storage-ruby', ref: 'b16261c95adf055055fe0a0416cd2dfbc0518176', glob: 'common/azure-storage-common.gemspec'
+gem 'azure-storage-blob',   github: 'honeyankit/azure-storage-ruby', ref: 'b16261c95adf055055fe0a0416cd2dfbc0518176', glob: 'blob/azure-storage-blob.gemspec'

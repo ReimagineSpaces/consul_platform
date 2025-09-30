@@ -20,11 +20,11 @@ test:
 #   credentials: <%= Rails.root.join(Rails.application.secrets.dig(:gcs, :credentials).to_s) %>
 #   bucket: <%= Rails.application.secrets.dig(:gcs, :bucket) %>
 
-# azure:
-#   service: AzureStorage
-#   storage_account_name: <%= Rails.application.secrets.dig(:azure, :storage_account_name) %>
-#   storage_access_key: <%= Rails.application.secrets.dig(:azure, :storage_access_key) %>
-#   container: <%= Rails.application.secrets.dig(:azure, :container) %>
+azure:
+  service: AzureStorage
+  storage_account_name: <%= Rails.application.secrets.dig(:azure, :storage_account_name) %>
+  storage_access_key: <%= Rails.application.secrets.dig(:azure, :storage_access_key) %>
+  container: <%= Rails.application.secrets.dig(:azure, :container) %>
 
 # mirror:
 #   service: Mirror
