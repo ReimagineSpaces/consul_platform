@@ -11,33 +11,48 @@ All commands are expected to be run from a Bash shell in the root directory of t
 Set the following variables according to your preferences:
 
 ```bash
+# Resource group name
 RG="consuldemocracy-tmp"
+# Azure region
 LOCATION="westeurope"
 
+# PostgreSQL Server
 PG_SERVER="reimagine-consul-db-tmp"
+# PostgreSQL admin user
 PG_ADMIN_USER="consul"
+# PostgreSQL admin password
 PG_ADMIN_PASSWORD="<insert-a-strong-password-here>"
 
+# Name of the database migration Container App Job
 JOB_MIGRATE="consul-migrate-db"
+# Name of the database seeding Container App Job
 JOB_SEED="consul-seed-db"
+# Wait time in seconds before attaching to job logs
 JOB_WAIT_FOR_ATTACHING_LOGS_SECONDS=30
 
+# VNet and subnet configuration
 VNET_NAME="consuldemocracy-vnet-tmp"
 VNET_SUBNET_NAME="default"
 VNET_CIDR="10.20.0.0/16"
 VNET_SUBNET_CIDR="10.20.0.0/24"
 VNET_SECOND_ADR_SPACE="10.0.8.0/21"
+# Azure Container Apps (ACA) environment and app configuration
 ACA_SUBNET="aca-env-subnet-tmp"
 ACA_SUBNET_CIDR="10.0.8.0/23"
 ACA_ENVNAME="consul-aca-env-tmp"
 ACA_APP_NAME="consul-platform-tmp"
 
+# Private DNS zone for PostgreSQL Flexible Server
 PRIVATE_DNS_ZONE="reimagine-consul-db-tmp.private.postgres.database.azure.com"
 
+# Azure Storage account name
 STORAGE_ACCT=consulstrgaccttmp
+# Azure Storage blob container name
 BLOB_CONTAINER=reimagine-consul-storage-blob-tmp
 
+# Azure Container Registry (ACR) name
 ACR_NAME=reimagineconsulacrtmp
+# Docker image tag
 DOCKER_TAG="0.0.1-alpha"
 ```
 
