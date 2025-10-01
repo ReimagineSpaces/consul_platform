@@ -267,10 +267,10 @@ az containerapp job logs show \
 ```
 
 Look at the terminal output and take note of the execution name:
-![Database migration job execution](../img/azure_deployment/db-migration-job-execution.png)
+![Database migration job execution](../../img/azure_deployment/db-migration-job-execution.png)
 
 Go to the Azure portal, navigate to the migration job, and ensure that the job has completed successfully before proceeding to the next step:
-![Database migration job execution history](../img/azure_deployment/db-migration-job-history.png)
+![Database migration job execution history](../../img/azure_deployment/db-migration-job-history.png)
 You can also check the logs of the job execution.
 
 ## Database seeding Container App Job (optional)
@@ -324,10 +324,10 @@ az containerapp job logs show \
 ```
 
 Look at the terminal output and take note of the execution name:
-![Database seed job execution](../img/azure_deployment/db-seed-job-execution.png)
+![Database seed job execution](../../img/azure_deployment/db-seed-job-execution.png)
 
 Go to the Azure portal, navigate to the seed job, and ensure that the job has completed successfully before proceeding to the next step:
-![Database seed job execution history](../img/azure_deployment/db-seed-job-history.png)
+![Database seed job execution history](../../img/azure_deployment/db-seed-job-history.png)
 You can also check the logs of the job execution.
 
 ## Create the main Container App
