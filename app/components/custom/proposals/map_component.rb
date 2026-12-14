@@ -42,4 +42,10 @@ class Proposals::MapComponent < ApplicationComponent
         }
       end
     end
+
+    def arcgis_feature_url
+      # Replace with your actual ArcGIS Feature Service URL
+      # Format: https://services.arcgis.com/[sharing]/rest/services/[service_name]/FeatureServer/[layer_id]
+      "https://services6.arcgis.com/olslpKA3c09g4AWX/arcgis/rest/services/Consul_ideas_bremen/FeatureServer/0"
+    end
 end

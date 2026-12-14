@@ -1,0 +1,67 @@
+# Prerequisite checks for proposal templates.
+#
+# Administrators choose a template's check in Admin -> Proposal templates
+# (stored as the internal tag "check:<key>", never copied to proposals).
+#
+# This file holds the defaults. Administrators can override, without a
+# deploy and without database changes:
+#   * questions, question flow and texts: content block
+#     "prerequisite_check_<key>" (Admin -> Site customization -> Content
+#     blocks), format described in app/lib/custom/prerequisite_checks/block_config.rb;
+#   * geodata: settings "prerequisite_checks.<key>.constraints_url" and
+#     ".coverage_url" (Admin -> Settings -> Map), ArcGIS layers replacing
+#     the store below.
+#
+# Adding a new check: add it below, then add its labels to
+# config/locales/custom/*/prerequisite_checks.yml (custom.prerequisite_checks.checks.<key>,
+# admin...content_block.names.prerequisite_check_<key>, settings.prerequisite_checks.<key>.*)
+# and the i18n-tasks-use lines in app/components/custom/admin/settings/map_tab_component.rb.
+# Its settings are created on the next deploy (rake settings:add_new_settings).
+#
+# Each check consists of:
+#
+#   questions:   yes/no questions shown one after the other. A question is
+#                only shown when all answers in `show_if` match. If the user
+#                gives the `blocking_answer`, the check stops and fails.
+#                Texts live in config/locales/custom/*/prerequisite_checks.yml
+#                under custom.prerequisite_checks.questions.<id>.
+#   store:       where the precomputed geodata lives. When present, the user
+#                is asked to mark the location on a map as the last step.
+#                  type: geojson -> local files (dummy data for development)
+#                  type: arcgis  -> ArcGIS Feature Service layers
+#   criteria:    criterion ids looked up in the geodata. A criterion is
+#                "pass" when no constraint polygon for it contains the point.
+#   tolerance_m: points closer than this to a constraint polygon count as
+#                inside it (a pin is a point, an intervention is not).
+#
+# Geodata contract (both store types), one feature per constraint area:
+#   criterion_id, status ("fail" | "warn"), message_de, message_en,
+#   data_version. The coverage layer marks the area the analysis covered;
+#   outside of it every criterion is "unknown".
+
+question_sets:
+  property: &property_questions
+    - id: private_property
+      show_if: {}
+    - id: is_owner
+      show_if: { private_property: "yes" }
+    - id: owner_consent
+      show_if: { private_property: "yes", is_owner: "no" }
+      blocking_answer: "no"
+
+checks:
+  mikro_wald:
+    questions: *property_questions
+    criteria: [protected_area, heritage_site, utility_lines]
+    tolerance_m: 2
+    store:
+      type: geojson
+      constraints: config/prerequisite_checks/dummy/constraints.geojson
+      coverage: config/prerequisite_checks/dummy/coverage.geojson
+    # To use ArcGIS instead, upload both GeoJSON files as hosted feature
+    # layers and replace the store with:
+    #
+    # store:
+    #   type: arcgis
+    #   constraints_url: "https://services6.arcgis.com/<org>/arcgis/rest/services/<service>/FeatureServer/0"
+    #   coverage_url: "https://services6.arcgis.com/<org>/arcgis/rest/services/<service>/FeatureServer/1"

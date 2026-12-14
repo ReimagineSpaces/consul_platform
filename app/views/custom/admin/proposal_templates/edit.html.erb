@@ -1,0 +1,9 @@
+<div class="proposal-templates-edit row">
+  <div class="small-12 column">
+    <%= back_link_to admin_proposal_templates_path %>
+
+    <h1><%= t("custom.admin.proposal_templates.edit.title") %></h1>
+
+    <%= render "form", proposal_template: @proposal_template %>
+  </div>
+</div>

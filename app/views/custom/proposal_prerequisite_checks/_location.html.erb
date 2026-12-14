@@ -1,0 +1,25 @@
+<fieldset class="prerequisite-check-location">
+  <legend><%= t("custom.prerequisite_checks.show.location_title") %></legend>
+  <p class="help-text"><%= definition.location_help %></p>
+
+  <%= tag.div class: "prerequisite-check-map",
+              data: {
+                prerequisite_check_map: "",
+                center_latitude: location[:latitude] || Setting["map.latitude"],
+                center_longitude: location[:longitude] || Setting["map.longitude"],
+                zoom: location[:zoom] || Setting["map.zoom"],
+                tiles_provider: Rails.application.secrets.map_tiles_provider,
+                tiles_provider_attribution: Rails.application.secrets.map_tiles_provider_attribution,
+                layers: definition.store.map_layers
+              } %>
+
+  <ul class="prerequisite-check-legend no-bullet">
+    <li><span class="prerequisite-check-swatch fail"></span><%= t("custom.prerequisite_checks.show.legend.fail") %></li>
+    <li><span class="prerequisite-check-swatch warn"></span><%= t("custom.prerequisite_checks.show.legend.warn") %></li>
+    <li><span class="prerequisite-check-swatch coverage"></span><%= t("custom.prerequisite_checks.show.legend.coverage") %></li>
+  </ul>
+
+  <%= hidden_field_tag :latitude, location[:latitude], id: "prerequisite_check_latitude", data: { location_input: "latitude" } %>
+  <%= hidden_field_tag :longitude, location[:longitude], id: "prerequisite_check_longitude", data: { location_input: "longitude" } %>
+  <%= hidden_field_tag :zoom, location[:zoom], id: "prerequisite_check_zoom", data: { location_input: "zoom" } %>
+</fieldset>

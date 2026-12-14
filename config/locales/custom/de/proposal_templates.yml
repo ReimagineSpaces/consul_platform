@@ -1,0 +1,55 @@
+de:
+  custom:
+    admin:
+      menu:
+        proposal_templates: "Vorlagen für Vorschläge"
+      proposal_templates:
+        index:
+          title: "Vorlagen für Vorschläge"
+          create: "Vorlage erstellen"
+          image: "Bild"
+          tags: "Schlagwörter"
+          prerequisite_check: "Voraussetzungsprüfung"
+          unknown_check: "Unbekannte Prüfung „%{key}“"
+          status: "Status"
+          active: "Aktiv"
+          inactive: "Inaktiv"
+          no_image: "Kein Bild"
+          no_templates: "Es gibt noch keine Vorlagen. Erstellen Sie eine, um loszulegen."
+          toggle_active: "Umschalten"
+        new:
+          title: "Vorlage erstellen"
+          submit: "Vorlage erstellen"
+        edit:
+          title: "Vorlage bearbeiten"
+          submit: "Änderungen speichern"
+        form:
+          template_fields: "Vorlageninhalte"
+          no_check: "Keine"
+          prerequisite_check: "Voraussetzungsprüfung"
+          prerequisite_check_help: "Wenn eine Prüfung ausgewählt ist, beantworten Benutzer vor dem Erstellen des Vorschlags einige Fragen und markieren den Ort auf der Karte. Prüfungen werden in config/prerequisite_checks.yml definiert."
+          configure_check:
+            summary: "Fragen, Texte und Geodaten der Prüfung „%{check}“ anpassen"
+            content_block: "Fragen, Ablauf und Texte: Unter Einstellungen → Inhaltsblöcke einen Block „%{block}“ für die Sprache „%{language}“ anlegen und den Text unten einfügen und anpassen. Diese Sprache legt den Ablauf fest."
+            content_blocks_link: "Zu den Inhaltsblöcken"
+            other_locales: "Weitere Sprachen: einen Block mit demselben Namen für die andere Sprache anlegen und nur die Texte übersetzen; id, show_if und stop_if werden dort ignoriert."
+            layers: "Geodaten: ArcGIS-Layer unter Einstellungen → Karte eintragen. Ohne Eintrag werden die Testdaten verwendet."
+            settings_link: "Zu den Karteneinstellungen"
+            current: "Aktuelle Konfiguration (zum Kopieren in den Inhaltsblock):"
+          tags_help: "Diese Schlagwörter werden vorausgefüllt, wenn ein Benutzer diese Vorlage auswählt. Trennen Sie Schlagwörter mit Kommas."
+        create:
+          notice: "Vorlage erfolgreich erstellt."
+        update:
+          notice: "Vorlage erfolgreich aktualisiert."
+        destroy:
+          notice: "Vorlage erfolgreich gelöscht."
+        toggle_active:
+          notice: "Status der Vorlage erfolgreich aktualisiert."
+    proposal_templates:
+      select:
+        title: "Was möchten Sie vorschlagen?"
+        description: "Wählen Sie eine der folgenden Optionen oder beginnen Sie mit einem leeren Vorschlag."
+        use_template: "Vorschlag erstellen"
+        blank_title: "Eigener Vorschlag"
+        blank_description: "Beginnen Sie mit einem leeren Formular. Sie können Ihren eigenen Titel und Ihre eigene Beschreibung verfassen und beliebige Details hinzufügen."
+        start_blank: "Leeren Vorschlag starten"

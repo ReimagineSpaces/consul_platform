@@ -10,6 +10,7 @@ var initialize_modules = function() {
 
   // Add calls to your custom code here; this will be called when
   // loading a page.
+  App.PrerequisiteCheck.initialize();
 };
 
 var destroy_non_idempotent_modules = function() {
@@ -17,6 +18,7 @@ var destroy_non_idempotent_modules = function() {
 
   // Add calls to your custom code here when your JavaScript code added
   // in `initialize_modules` is not idempotent.
+  App.PrerequisiteCheck.destroy();
 };
 
 $(document).on("turbolinks:load", initialize_modules);

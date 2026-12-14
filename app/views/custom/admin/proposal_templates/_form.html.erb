@@ -1,0 +1,84 @@
+<%= render "shared/globalize_locales", resource: proposal_template %>
+
+<%= translatable_form_for(proposal_template,
+                          as: :proposal,
+                          url: proposal_template.new_record? ? admin_proposal_templates_path : admin_proposal_template_path(proposal_template),
+                          html: { class: "proposal-template-form" }) do |f| %>
+
+  <%= render "shared/errors", resource: proposal_template %>
+
+  <fieldset>
+    <legend><%= t("custom.admin.proposal_templates.form.template_fields") %></legend>
+
+    <%= f.translatable_fields do |translations_form| %>
+      <div>
+        <%= translations_form.text_field :title,
+                                         maxlength: Proposal.title_max_length %>
+      </div>
+
+      <div>
+        <%= translations_form.text_area :summary,
+                                        rows: 4, maxlength: 200,
+                                        hint: t("proposals.form.proposal_summary_note") %>
+      </div>
+
+      <div>
+        <%= translations_form.text_area :description,
+                                        maxlength: Proposal.description_max_length,
+                                        class: "html-area" %>
+      </div>
+    <% end %>
+  </fieldset>
+
+  <fieldset>
+    <legend><%= t("shared.optional") %></legend>
+
+    <div>
+      <%= f.text_field :tag_list, value: proposal_template.public_tag_list.join(", "),
+                                  label: t("proposals.form.tags_label"),
+                                  placeholder: t("proposals.form.tags_placeholder") %>
+      <p class="help-text"><%= t("custom.admin.proposal_templates.form.tags_help") %></p>
+    </div>
+
+    <div>
+      <%= f.select :prerequisite_check_key,
+                   PrerequisiteChecks.options_for_select,
+                   { include_blank: t("custom.admin.proposal_templates.form.no_check"),
+                     label: t("custom.admin.proposal_templates.form.prerequisite_check"),
+                     hint: t("custom.admin.proposal_templates.form.prerequisite_check_help") } %>
+    </div>
+
+    <% check = proposal_template.prerequisite_check_key && PrerequisiteChecks.find(proposal_template.prerequisite_check_key) %>
+    <% if check %>
+      <details class="prerequisite-check-admin-help">
+        <summary><%= t("custom.admin.proposal_templates.form.configure_check.summary", check: check.name) %></summary>
+        <ol>
+          <li>
+            <%= t("custom.admin.proposal_templates.form.configure_check.content_block",
+                  block: t("admin.site_customization.content_blocks.content_block.names.#{PrerequisiteChecks.content_block_name(check.key)}"),
+                  language: name_for_locale(Setting.default_locale)) %>
+            <%= link_to t("custom.admin.proposal_templates.form.configure_check.content_blocks_link"),
+                        admin_site_customization_content_blocks_path %>
+          </li>
+          <li><%= t("custom.admin.proposal_templates.form.configure_check.other_locales") %></li>
+          <li>
+            <%= t("custom.admin.proposal_templates.form.configure_check.layers") %>
+            <%= link_to t("custom.admin.proposal_templates.form.configure_check.settings_link"),
+                        admin_settings_path(anchor: "tab-map-configuration") %>
+          </li>
+        </ol>
+        <p><%= t("custom.admin.proposal_templates.form.configure_check.current") %></p>
+        <pre class="prerequisite-check-admin-config"><%= PrerequisiteChecks::BlockConfig.dump(check) %></pre>
+      </details>
+    <% end %>
+
+    <% if feature?(:allow_images) %>
+      <%= render Images::NestedComponent.new(f) %>
+    <% end %>
+  </fieldset>
+
+  <div class="actions">
+    <%= f.submit(class: "button",
+                 value: proposal_template.new_record? ? t("custom.admin.proposal_templates.new.submit") : t("custom.admin.proposal_templates.edit.submit")) %>
+  </div>
+<% end %>

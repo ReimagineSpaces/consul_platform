@@ -27,6 +27,14 @@
 # the default action for `/proposals` will not be used and the one you
 # define will be used instead.
 
+namespace :admin do
+  resources :proposal_templates, except: [:show] do
+    member do
+      patch :toggle_active
+    end
+  end
+end
+
 constraints lambda { |request| !Rails.application.multitenancy_management_mode? } do
   # The routes defined within this block will not be accessible if multitenancy
   # management mode is enabled. If you need these routes to be accessible when
@@ -34,4 +42,14 @@ constraints lambda { |request| !Rails.application.multitenancy_management_mode? 
   #
   # If multitenancy management mode is not being used, routes can be included within
   # this block and will still be accessible.
+
+  resources :proposals, only: [] do
+    collection do
+      get :select_template
+    end
+  end
+
+  resources :proposal_templates, only: [] do
+    resource :check, only: [:show, :create], controller: "proposal_prerequisite_checks"
+  end
 end

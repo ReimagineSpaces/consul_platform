@@ -1,0 +1,61 @@
+<% provide :title, t("custom.proposal_templates.select.title") %>
+
+<%= back_link_to proposals_path, t("proposals.index.section_header.title") %>
+
+<h1><%= t("custom.proposal_templates.select.title") %></h1>
+<p><%= t("custom.proposal_templates.select.description") %></p>
+
+<div class="row proposal-templates-select">
+  <% @proposal_templates.each do |template| %>
+    <div class="small-12 column">
+      <div class="panel proposal-template-card">
+        <div class="row">
+          <div class="small-12 medium-3 column">
+            <% if template.image.present? %>
+              <%= image_tag template.image.variant(:medium),
+                           alt: template.image.title.unicode_normalize,
+                           class: "proposal-template-image" %>
+            <% end %>
+          </div>
+
+          <% requires_check = PrerequisiteChecks.for_template(template).present? %>
+          <div class="small-12 medium-7 column">
+            <h3><%= template.title %></h3>
+            <p><%= template.summary %></p>
+            <% if requires_check %>
+              <p class="proposal-template-check-hint">
+                <%= t("custom.prerequisite_checks.select.requires_check") %>
+              </p>
+            <% end %>
+          </div>
+
+          <div class="small-12 medium-2 column text-center">
+            <%= link_to t("custom.proposal_templates.select.use_template"),
+                        requires_check ? proposal_template_check_path(template) : new_proposal_path(template_id: template.id),
+                        class: "button expanded" %>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="small-12 column">
+    <div class="panel proposal-template-card">
+      <div class="row">
+        <div class="small-12 medium-3 column">
+        </div>
+
+        <div class="small-12 medium-7 column">
+          <h3><%= t("custom.proposal_templates.select.blank_title") %></h3>
+          <p><%= t("custom.proposal_templates.select.blank_description") %></p>
+        </div>
+
+        <div class="small-12 medium-2 column text-center">
+          <%= link_to t("custom.proposal_templates.select.start_blank"),
+                      new_proposal_path,
+                      class: "button expanded hollow" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

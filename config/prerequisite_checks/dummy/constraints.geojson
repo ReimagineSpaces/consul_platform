@@ -1,0 +1,54 @@
+{
+  "type": "FeatureCollection",
+  "name": "prerequisite_check_constraints_dummy",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "criterion_id": "protected_area",
+        "status": "fail",
+        "message_de": "Der Ort liegt in einem Wasserschutzgebiet (Testdaten). Hier sind Pflanzungen nicht erlaubt.",
+        "message_en": "The location is inside a water protection area (test data). Planting is not allowed here.",
+        "data_version": "2026-12-01 (Testdaten)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [8.78, 53.090], [8.81, 53.090], [8.81, 53.105], [8.78, 53.105], [8.78, 53.090]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "criterion_id": "heritage_site",
+        "status": "warn",
+        "message_de": "Der Ort liegt im Denkmalschutzbereich der Altstadt (Testdaten). Eine Abstimmung mit der Denkmalpflege ist nötig.",
+        "message_en": "The location is inside the old town heritage area (test data). The heritage authority has to be consulted.",
+        "data_version": "2026-12-01 (Testdaten)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [8.802, 53.0745], [8.812, 53.0745], [8.812, 53.0775], [8.802, 53.0775], [8.802, 53.0745]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "criterion_id": "utility_lines",
+        "status": "warn",
+        "message_de": "Im Untergrund verläuft eine Leitungstrasse (Testdaten). Tief wurzelnde Pflanzen sind eventuell nicht möglich.",
+        "message_en": "There are utility lines underground (test data). Deep-rooting plants may not be possible.",
+        "data_version": "2026-12-01 (Testdaten)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [8.76, 53.070], [8.86, 53.070], [8.86, 53.074], [8.76, 53.074], [8.76, 53.070]
+        ]]
+      }
+    }
+  ]
+}

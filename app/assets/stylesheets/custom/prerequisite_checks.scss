@@ -1,0 +1,102 @@
+.proposal-template-check-hint {
+  color: $text-medium;
+  font-size: $small-font-size;
+}
+
+.prerequisite-check {
+  .prerequisite-check-question,
+  .prerequisite-check-location {
+    margin-bottom: $line-height;
+
+    legend {
+      font-weight: bold;
+      margin-bottom: calc($line-height / 2);
+    }
+  }
+
+  .prerequisite-check-options label {
+    margin-right: $line-height;
+  }
+
+  .prerequisite-check-map {
+    height: 420px;
+    margin-bottom: calc($line-height / 2);
+  }
+
+  .prerequisite-check-legend li {
+    display: inline-block;
+    font-size: $small-font-size;
+    margin-right: $line-height;
+  }
+
+  .prerequisite-check-swatch {
+    display: inline-block;
+    height: 1em;
+    margin-right: 0.4em;
+    vertical-align: middle;
+    width: 1.5em;
+
+    &.fail {
+      background: rgba(#b5121b, 0.4);
+      border: 1px solid #b5121b;
+    }
+
+    &.warn {
+      background: rgba(#e09900, 0.4);
+      border: 1px solid #e09900;
+    }
+
+    &.coverage {
+      border: 2px dashed #555;
+    }
+  }
+
+  .prerequisite-check-result {
+    margin-bottom: $line-height * 2;
+  }
+
+  .prerequisite-check-criterion {
+    margin-bottom: calc($line-height / 2);
+  }
+
+  .prerequisite-check-icon {
+    border-radius: 50%;
+    color: $white;
+    display: inline-block;
+    font-weight: bold;
+    height: 1.5em;
+    line-height: 1.5em;
+    margin-right: 0.4em;
+    text-align: center;
+    width: 1.5em;
+  }
+
+  .pass .prerequisite-check-icon { background: $success-color; }
+  .warn .prerequisite-check-icon,
+  .unknown .prerequisite-check-icon,
+  .unavailable .prerequisite-check-icon { background: #e09900; }
+  .fail .prerequisite-check-icon { background: $alert-color; }
+
+  .prerequisite-check-change-title {
+    font-size: $base-font-size * 1.25;
+  }
+}
+
+.prerequisite-check-admin-help {
+  margin-bottom: $line-height;
+
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .prerequisite-check-admin-config {
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    font-size: $small-font-size;
+    max-height: 30rem;
+    overflow: auto;
+    padding: calc($line-height / 2);
+    white-space: pre-wrap;
+  }
+}

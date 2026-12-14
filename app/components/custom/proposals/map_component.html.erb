@@ -1,10 +1,8 @@
-<div class="proposals-map">
-  <%= render_map(nil, 
-                investments_coordinates: coordinates, 
+<div class="proposals-map"
+     data-arcgis-feature-url="<%= arcgis_feature_url %>"
+     data-arcgis-layer-label="<%= t("custom.proposals.map.arcgis_layer") %>">
+  <%= render_map(nil,
+                investments_coordinates: coordinates,
                 geozones_data: geozones_data
-                html: { 
-                    data: {  arcgis_feature_url: "https://services.arcgis.com/.../FeatureServer/0" 
-                    } 
-                }
   ) %>
 </div>

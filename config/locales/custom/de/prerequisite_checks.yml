@@ -1,0 +1,98 @@
+de:
+  admin:
+    site_customization:
+      content_blocks:
+        content_block:
+          names:
+            prerequisite_check_mikro_wald: "Voraussetzungsprüfung: Mikro-Wald"
+  settings:
+    prerequisite_checks:
+      mikro_wald:
+        constraints_url: "Voraussetzungsprüfung Mikro-Wald: ArcGIS-Layer mit Einschränkungen"
+        constraints_url_description: "URL eines ArcGIS Feature Layers, z. B. https://services6.arcgis.com/…/FeatureServer/0. Felder: criterion_id, status (fail/warn), message_de, message_en, data_version. Leer: Testdaten aus config/prerequisite_checks.yml."
+        coverage_url: "Voraussetzungsprüfung Mikro-Wald: ArcGIS-Layer mit geprüftem Gebiet"
+        coverage_url_description: "URL eines ArcGIS Feature Layers mit dem Gebiet, für das Daten vorliegen (Feld data_version). Leer: das ganze Gebiet gilt als geprüft. Wird nur zusammen mit dem Layer mit Einschränkungen verwendet."
+  activerecord:
+    attributes:
+      proposal:
+        prerequisite_check_key: "Voraussetzungsprüfung"
+  custom:
+    prerequisite_checks:
+      checks:
+        mikro_wald: "Mikro-Wald / Begrünung (Testdaten)"
+      select:
+        requires_check: "Für diesen Vorschlag prüfen wir vorab, ob die Voraussetzungen erfüllt sind."
+      show:
+        title: "Voraussetzungen prüfen: %{template}"
+        back: "Zurück zur Auswahl"
+        intro: "Bevor du deinen Vorschlag erstellst, prüfen wir, ob die Voraussetzungen erfüllt sind. Beantworte dazu ein paar Fragen und markiere den Ort auf der Karte."
+        location_title: "Ort auf Karte einzeichnen"
+        location_help: "Klicke auf die Karte, um den Ort deines Vorschlags zu markieren. Du kannst die Markierung verschieben. Farbige Flächen zeigen Bereiche mit Einschränkungen."
+        legend:
+          fail: "Nicht möglich"
+          warn: "Möglich mit Einschränkungen"
+          coverage: "Geprüftes Gebiet"
+        submit: "Voraussetzungen prüfen"
+        change_answers: "Angaben ändern"
+        incomplete: "Bitte beantworte alle Fragen und markiere den Ort auf der Karte."
+      answers:
+        "yes": "Ja"
+        "no": "Nein"
+      questions:
+        private_property:
+          text: "Soll der Vorschlag auf einem Privatgrundstück umgesetzt werden?"
+        is_owner:
+          text: "Bist du die Eigentümerin?"
+        owner_consent:
+          text: "Hat die Eigentümerin zugestimmt, dass der Vorschlag hier veröffentlicht wird?"
+          blocked: "Ohne Zustimmung der Eigentümerin kann der Vorschlag hier nicht veröffentlicht werden. Bitte hole zuerst die Zustimmung ein."
+      criteria:
+        owner_consent: "Zustimmung der Eigentümerin"
+        protected_area: "Schutzgebiete"
+        heritage_site: "Denkmalschutz"
+        utility_lines: "Leitungen im Untergrund"
+      block_config:
+        question: "Frage %{number}"
+        errors:
+          syntax: "Der Text ist kein gültiges YAML (Zeile %{line}: %{problem}). Häufige Ursache: Einrückung oder ein Doppelpunkt im Text – Texte dann in Anführungszeichen setzen."
+          not_a_map: "Der Text muss aus Einträgen der Form „schlüssel: wert“ bestehen."
+          unknown_key: "Unbekannter Eintrag „%{key}“. Erlaubt sind: %{allowed}."
+          not_text: "%{where}: Bitte einen Text angeben."
+          questions_not_a_list: "„questions“ muss eine Liste sein (jede Frage beginnt mit „- id: …“)."
+          no_questions: "„questions“ darf nicht leer sein. Ohne den Eintrag „questions“ gelten die Standardfragen."
+          question_not_a_map: "%{where}: Jede Frage braucht mindestens „id“ und „text“."
+          unknown_question_key: "%{where}: Unbekannter Eintrag „%{key}“. Erlaubt sind: %{allowed}."
+          invalid_id: "%{where}: „id“ fehlt oder enthält andere Zeichen als Kleinbuchstaben, Ziffern und _."
+          duplicate_id: "%{where}: Die id „%{id}“ kommt mehrfach vor."
+          unknown_translated_question: "%{where}: Die Frage „%{id}“ gibt es im Ablauf nicht (vorhanden: %{ids}). Fragen und Ablauf werden im Block der Standardsprache festgelegt."
+          show_if_not_a_map: "%{where}: „show_if“ muss die Form { frage_id: ja } haben."
+          show_if_unknown_question: "%{where}: „show_if“ verweist auf „%{id}“, aber das ist keine vorherige Frage."
+          invalid_answer: "%{where}: „%{value}“ ist keine gültige Antwort. Erlaubt sind ja oder nein."
+          criteria_not_a_map: "„criteria“ muss die Form „kriterium_id: Bezeichnung“ haben."
+          unknown_criterion: "Unbekanntes Kriterium „%{id}“ (vorhanden: %{ids}). Neue Kriterien müssen zuerst in den Geodaten und in config/prerequisite_checks.yml angelegt werden."
+      result:
+        title:
+          pass: "Voraussetzungen erfüllt"
+          warn: "Möglich, aber mit Einschränkungen"
+          fail: "Voraussetzungen nicht erfüllt"
+          unknown: "Keine automatische Prüfung möglich"
+          unavailable: "Prüfung derzeit nicht verfügbar"
+        summary:
+          pass: "An diesem Ort spricht nach unseren Daten nichts gegen deinen Vorschlag."
+          warn: "Dein Vorschlag ist hier grundsätzlich möglich. Bitte beachte die folgenden Hinweise."
+          fail: "An diesem Ort kann der Vorschlag so nicht umgesetzt werden. Wähle einen anderen Ort oder eine andere Vorlage."
+          unknown: "Für diesen Ort liegen uns keine Daten vor. Du kannst trotzdem einen Vorschlag erstellen; er wird dann manuell geprüft."
+          unavailable: "Die Geodaten konnten gerade nicht abgefragt werden. Du kannst trotzdem einen Vorschlag erstellen; er wird dann manuell geprüft."
+        status:
+          pass: "Erfüllt"
+          warn: "Hinweis"
+          fail: "Nicht erfüllt"
+          unknown: "Unbekannt"
+          unavailable: "Nicht verfügbar"
+        outside_coverage: "Der Ort liegt außerhalb des Gebiets, für das Daten vorliegen."
+        stopped: "Mit dieser Antwort ist der Vorschlag hier nicht möglich."
+        unavailable_message: "Die Daten konnten nicht abgefragt werden."
+        data_version: "Datenstand: %{version}."
+        disclaimer: "Die Prüfung ist eine automatische Einschätzung und ersetzt keine Genehmigung."
+        create_proposal: "Vorschlag für diesen Ort erstellen"
+        choose_other: "Andere Vorlage wählen"

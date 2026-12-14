@@ -1,0 +1,19 @@
+{
+  "type": "FeatureCollection",
+  "name": "prerequisite_check_coverage_dummy",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Testgebiet Bremen (Dummy)",
+        "data_version": "2026-12-01 (Testdaten)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [8.70, 53.03], [8.92, 53.03], [8.92, 53.13], [8.70, 53.13], [8.70, 53.03]
+        ]]
+      }
+    }
+  ]
+}

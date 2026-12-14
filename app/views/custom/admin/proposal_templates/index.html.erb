@@ -1,0 +1,85 @@
+<div class="proposal-templates-index row">
+  <div class="small-12 column">
+    <%= link_to t("custom.admin.proposal_templates.index.create"),
+                new_admin_proposal_template_path,
+                class: "button float-right" %>
+
+    <h2 class="inline-block"><%= t("custom.admin.proposal_templates.index.title") %></h2>
+
+    <% if @proposal_templates.any? %>
+      <h3><%= page_entries_info @proposal_templates %></h3>
+
+      <table>
+        <thead>
+          <tr>
+            <th><%= t("custom.admin.proposal_templates.index.image") %></th>
+            <th><%= Proposal.human_attribute_name(:title) %></th>
+            <th><%= Proposal.human_attribute_name(:summary) %></th>
+            <th><%= t("custom.admin.proposal_templates.index.tags") %></th>
+            <th><%= t("custom.admin.proposal_templates.index.prerequisite_check") %></th>
+            <th><%= t("custom.admin.proposal_templates.index.status") %></th>
+            <th><%= t("admin.actions.actions") %></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @proposal_templates.each do |template| %>
+            <tr id="<%= dom_id(template) %>">
+              <td>
+                <% if template.image.present? %>
+                  <%= image_tag template.image.variant(:thumb),
+                               alt: template.image.title.unicode_normalize,
+                               style: "max-width: 80px;" %>
+                <% else %>
+                  <span class="help-text"><%= t("custom.admin.proposal_templates.index.no_image") %></span>
+                <% end %>
+              </td>
+              <td><%= template.title %></td>
+              <td><%= truncate(template.summary.to_s, length: 80) %></td>
+              <td><%= template.public_tag_list.join(", ") %></td>
+              <td>
+                <% check_key = template.prerequisite_check_key %>
+                <% if check_key && PrerequisiteChecks.find(check_key) %>
+                  <%= PrerequisiteChecks.name_for(check_key) %>
+                <% elsif check_key %>
+                  <span class="label warning">
+                    <%= t("custom.admin.proposal_templates.index.unknown_check", key: check_key) %>
+                  </span>
+                <% else %>
+                  <span class="help-text"><%= t("custom.admin.proposal_templates.form.no_check") %></span>
+                <% end %>
+              </td>
+              <td>
+                <% if template.template_active? %>
+                  <span class="label success"><%= t("custom.admin.proposal_templates.index.active") %></span>
+                <% else %>
+                  <span class="label alert"><%= t("custom.admin.proposal_templates.index.inactive") %></span>
+                <% end %>
+              </td>
+              <td>
+                <div class="table-actions">
+                  <%= link_to t("custom.admin.proposal_templates.index.toggle_active"),
+                              toggle_active_admin_proposal_template_path(template),
+                              method: :patch,
+                              class: "button hollow" %>
+                  <%= link_to t("admin.actions.edit"),
+                              edit_admin_proposal_template_path(template) %>
+                  <%= link_to t("admin.actions.destroy"),
+                              admin_proposal_template_path(template),
+                              method: :delete,
+                              data: { confirm: t("admin.actions.confirm") } %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <%= paginate @proposal_templates %>
+    <% else %>
+      <div class="callout primary">
+        <%= t("custom.admin.proposal_templates.index.no_templates") %>
+      </div>
+    <% end %>
+  </div>
+</div>

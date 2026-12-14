@@ -1,0 +1,50 @@
+// Proposal Template Selection Page
+.proposal-templates-select {
+  margin-top: 1.5rem;
+
+  .proposal-template-card {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    border: 1px solid #e8e8e8;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &:hover {
+      border-color: #0a7c8e;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    h3 {
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      font-size: 1.25rem;
+    }
+
+    p {
+      color: #555;
+      margin-bottom: 0;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .proposal-template-image {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    .button {
+      margin-top: 0.75rem;
+      margin-bottom: 0;
+    }
+  }
+}

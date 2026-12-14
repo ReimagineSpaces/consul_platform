@@ -1,0 +1,23 @@
+<fieldset class="prerequisite-check-question"
+          data-question-id="<%= question.id %>"
+          data-show-if="<%= question.show_if.to_json %>"
+          data-blocking-answer="<%= question.blocking_answer %>"
+          <%= "hidden" unless visible %>>
+  <legend><%= question.text %></legend>
+
+  <div class="prerequisite-check-options">
+    <% question.options.each do |option| %>
+      <% input_id = "answers_#{question.id}_#{option}" %>
+      <%= radio_button_tag "answers[#{question.id}]", option, answer == option,
+                           id: input_id, required: true, disabled: !visible %>
+      <%= label_tag input_id, question.option_label(option) %>
+    <% end %>
+  </div>
+
+  <% if question.blocking_answer.present? %>
+    <div class="callout alert" data-blocked-message <%= "hidden" unless blocked %>>
+      <p><%= question.blocked_message %></p>
+      <%= link_to t("custom.prerequisite_checks.result.choose_other"), select_template_proposals_path %>
+    </div>
+  <% end %>
+</fieldset>

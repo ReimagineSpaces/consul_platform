@@ -1,0 +1,5 @@
+en:
+  custom:
+    proposals:
+      map:
+        arcgis_layer: "Show ideas from ArcGIS"

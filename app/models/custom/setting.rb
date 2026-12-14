@@ -24,8 +24,15 @@ class Setting
       else
         consul_defaults.merge({
           # Overwrite default CONSUL DEMOCRACY settings or add new settings here
-        })
+        }).merge(prerequisite_check_defaults)
       end
+    end
+
+    # ArcGIS layer URLs per prerequisite check (Admin -> Settings -> Map).
+    # Empty means the check uses the geodata from
+    # config/prerequisite_checks.yml.
+    def prerequisite_check_defaults
+      PrerequisiteChecks.keys.flat_map { |key| PrerequisiteChecks.setting_keys(key) }.index_with { nil }
     end
   end
 end

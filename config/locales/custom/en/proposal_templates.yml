@@ -1,0 +1,55 @@
+en:
+  custom:
+    admin:
+      menu:
+        proposal_templates: "Proposal Templates"
+      proposal_templates:
+        index:
+          title: "Proposal Templates"
+          create: "Create template"
+          image: "Image"
+          tags: "Tags"
+          prerequisite_check: "Prerequisite check"
+          unknown_check: "Unknown check \"%{key}\""
+          status: "Status"
+          active: "Active"
+          inactive: "Inactive"
+          no_image: "No image"
+          no_templates: "There are no proposal templates yet. Create one to get started."
+          toggle_active: "Toggle"
+        new:
+          title: "Create Proposal Template"
+          submit: "Create template"
+        edit:
+          title: "Edit Proposal Template"
+          submit: "Save changes"
+        form:
+          template_fields: "Template content"
+          no_check: "None"
+          prerequisite_check: "Prerequisite check"
+          prerequisite_check_help: "When a check is selected, users answer a few questions and mark the location on a map before creating the proposal. Checks are defined in config/prerequisite_checks.yml."
+          configure_check:
+            summary: "Adjust questions, texts and geodata of the check \"%{check}\""
+            content_block: "Questions, flow and texts: in Settings → Content blocks, create a block \"%{block}\" for the language \"%{language}\", paste the text below and adjust it. This language defines the flow."
+            content_blocks_link: "Go to content blocks"
+            other_locales: "Other languages: create a block with the same name for the other language and only translate the texts; id, show_if and stop_if are ignored there."
+            layers: "Geodata: enter the ArcGIS layers in Settings → Map. Without them the test data is used."
+            settings_link: "Go to map settings"
+            current: "Current configuration (to copy into the content block):"
+          tags_help: "These tags will be pre-filled when a user selects this template. Separate tags with commas."
+        create:
+          notice: "Template created successfully."
+        update:
+          notice: "Template updated successfully."
+        destroy:
+          notice: "Template deleted successfully."
+        toggle_active:
+          notice: "Template status updated successfully."
+    proposal_templates:
+      select:
+        title: "What would you like to propose?"
+        description: "Choose from one of the options below, or start with a blank proposal."
+        use_template: "Create proposal"
+        blank_title: "Custom proposal"
+        blank_description: "Start from scratch with an empty proposal form. You can write your own title, description, and add any details you like."
+        start_blank: "Start blank"

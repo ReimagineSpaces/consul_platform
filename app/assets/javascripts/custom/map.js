@@ -1,182 +1,84 @@
+// Extends Consul's App.Map (app/assets/javascripts/map.js) instead of
+// replacing it, so every core map feature keeps working and upgrades of
+// Consul keep reaching this code.
+//
+// Adds an optional ArcGIS Feature Layer to maps inside a wrapper with a
+// `data-arcgis-feature-url` attribute (see Proposals::MapComponent), with a
+// checkbox to show or hide it. The layer is hidden by default.
+//
+// Optional: when the wrapper also has `data-notebook-trigger-url`, a button
+// posts to that URL and refreshes the layer when the server answers
+// `{ "success": true }`.
 (function() {
   "use strict";
 
-  App.Map = {
-    maps: [],
-    
-    initialize: function() {
-      $("*[data-map]:visible").each(function() {
-        App.Map.initializeMap(this);
+  var consulInitializeMap = App.Map.initializeMap;
+
+  App.Map.initializeMap = function(element) {
+    consulInitializeMap(element);
+    App.Map.addArcgisLayer(App.Map.maps[App.Map.maps.length - 1], element);
+  };
+
+  App.Map.addArcgisLayer = function(map, element) {
+    var $wrapper = $(element).closest("[data-arcgis-feature-url]");
+    var url = $wrapper.data("arcgis-feature-url");
+    var notebookUrl = $wrapper.data("notebook-trigger-url");
+    var apiKeyMeta = document.querySelector("meta[name='arcgis_api_key']");
+    var layer, $controls, $toggle, $button;
+
+    if (!map || !url || !window.L || !L.esri) {
+      return;
+    }
+
+    layer = L.esri.featureLayer({
+      url: url,
+      token: apiKeyMeta ? apiKeyMeta.content : undefined,
+      style: function() {
+        return { color: "#3388ff", weight: 2 };
+      }
+    });
+
+    // Turbolinks restores cached pages with the controls already in place
+    $wrapper.find(".arcgis-layer-controls").remove();
+    $controls = $("<div class='arcgis-layer-controls'></div>");
+
+    $toggle = $("<input type='checkbox'>").attr("id", element.id + "-arcgis-toggle");
+    $toggle.on("change", function() {
+      if (this.checked) {
+        layer.addTo(map);
+      } else {
+        map.removeLayer(layer);
+      }
+    });
+    $controls.append(
+      $("<label></label>").attr("for", $toggle.attr("id"))
+        .text($wrapper.data("arcgis-layer-label") || "ArcGIS")
+        .prepend($toggle, " ")
+    );
+
+    if (notebookUrl) {
+      $button = $("<button type='button' class='button hollow small'></button>")
+        .text($wrapper.data("notebook-trigger-label") || "Run notebook");
+      $button.on("click", function() {
+        App.Map.triggerNotebook(notebookUrl, layer);
       });
-    },
+      $controls.append($button);
+    }
 
-    destroy: function() {
-      App.Map.maps.forEach(function(map) {
-        map.off();
-        map.remove();
-      });
-      App.Map.maps = [];
-    },
+    $(element).after($controls);
+  };
 
-    initializeMap: function(element) {
-      var createMarker, editable, geozoneLayers, investmentsMarkers, map, marker, markerClustering,
-        markerData, markerIcon, markers, moveOrPlaceMarker, removeMarker, removeMarkerSelector;
-
-      App.Map.cleanInvestmentCoordinates(element);
-      removeMarkerSelector = $(element).data("marker-remove-selector");
-      investmentsMarkers = $(element).data("marker-investments-coordinates");
-      editable = $(element).data("marker-editable");
-      markerClustering = $(element).data("marker-clustering");
-
-      markers = markerClustering
-        ? L.markerClusterGroup({ chunkedLoading: true })
-        : L.layerGroup();
-
-      marker = null;
-      markerIcon = L.divIcon({
-        className: "map-marker",
-        iconSize: [30, 30],
-        iconAnchor: [15, 40],
-        html: '<div class="map-icon"></div>'
-      });
-
-      createMarker = function(latitude, longitude) {
-        var newMarker, markerLatLng;
-        markerLatLng = new L.LatLng(latitude, longitude);
-        newMarker = L.marker(markerLatLng, {
-          icon: markerIcon,
-          draggable: editable
-        });
-        if (editable) {
-          newMarker.on("dragend", function() {
-            App.Map.updateFormfields(map, newMarker);
-          });
-        }
-        markers.addLayer(newMarker);
-        return newMarker;
-      };
-
-      removeMarker = function() {
-        if (marker) {
-          map.removeLayer(marker);
-          marker = null;
-        }
-        App.Map.clearFormfields(element);
-      };
-
-      moveOrPlaceMarker = function(e) {
-        if (marker) {
-          marker.setLatLng(e.latlng);
+  App.Map.triggerNotebook = function(url, layer) {
+    $.ajax({ url: url, method: "POST", dataType: "json" })
+      .done(function(data) {
+        if (data && data.success) {
+          layer.refresh();
         } else {
-          marker = createMarker(e.latlng.lat, e.latlng.lng);
+          window.alert("Error triggering notebook or refreshing layer.");
         }
-        App.Map.updateFormfields(map, marker);
-      };
-
-      map = App.Map.leafletMap(element);
-      App.Map.maps.push(map);
-      App.Map.addAttribution(map);
-
-      // NEW: Add ArcGIS Feature Layer (toggleable)
-      var arcgisLayer = null;
-      var arcgisLayerVisible = false;
-      var apiKeyMeta = document.querySelector('meta[name="arcgis_api_key"]');
-      var arcgisKey = apiKeyMeta ? apiKeyMeta.content : null;
-
-      if (window.L && L.esri && arcgisKey) {
-        if (typeof L.esri.setApiKey === "function") {
-          L.esri.setApiKey(arcgisKey);
-        }
-
-        arcgisLayer = L.esri.featureLayer({
-          url: $(element).data("arcgis-feature-url"),
-          style: function() { return { color: "#3388FF", weight: 2 }; }
-        });
-        // Do NOT add to map by default
-      }
-
-      // After map is rendered, append toggle checkbox and Run Notebook button
-      // assuming there’s a placeholder container after the map
-      var $mapContainer = $(element).parent(); // adjust as needed
-      var toggleHtml = '';
-      if (arcgisLayer) {
-        toggleHtml = `
-          <label style="display:block; margin-top:8px;">
-            <input type="checkbox" class="arcgis-toggle" data-map-id="${element.id}">
-            Toggle ArcGIS Layer
-          </label>
-        `;
-      }
-      var buttonHtml = `
-        <button type="button" class="run-notebook" data-map-id="${element.id}">
-          Run Notebook & Refresh Layer
-        </button>
-      `;
-      $mapContainer.append(toggleHtml + buttonHtml);
-
-      // Event listeners
-      $mapContainer.find(".arcgis-toggle").on("change", function() {
-        var checked = $(this).is(":checked");
-        if (arcgisLayer) {
-          if (checked && !arcgisLayerVisible) {
-            arcgisLayer.addTo(map);
-            arcgisLayerVisible = true;
-          } else if (!checked && arcgisLayerVisible) {
-            map.removeLayer(arcgisLayer);
-            arcgisLayerVisible = false;
-          }
-        }
+      })
+      .fail(function() {
+        window.alert("Network error while triggering notebook.");
       });
-
-      $mapContainer.find(".run-notebook").on("click", function() {
-        fetch("/trigger-notebook", { method: "POST" })
-          .then(function(resp) { return resp.json(); })
-          .then(function(data) {
-            if (data.success && arcgisLayer) {
-              arcgisLayer.refresh();
-            } else {
-              alert("Error triggering notebook or refreshing layer.");
-            }
-          })
-          .catch(function() {
-            alert("Network error while triggering notebook.");
-          });
-      });
-
-      markerData = App.Map.markerData(element);
-      if (markerData.lat && markerData.long && !investmentsMarkers) {
-        marker = createMarker(markerData.lat, markerData.long);
-      }
-      if (editable) {
-        $(removeMarkerSelector).on("click", removeMarker);
-        map.on("zoomend", function() {
-          if (marker) {
-            App.Map.updateFormfields(map, marker);
-          }
-        });
-        map.on("click", moveOrPlaceMarker);
-      }
-
-      App.Map.addInvestmentsMarkers(investmentsMarkers, createMarker);
-      geozoneLayers = App.Map.geozoneLayers(map);
-      App.Map.addGeozones(map, geozoneLayers);
-      App.Map.addLayerControl(map, geozoneLayers);
-
-      map.addLayer(markers);
-    },
-
-    // ... rest of your existing methods remain unchanged ...
-
-    addAttribution: function(map) {
-      var element = map._container;
-      var mapTilesProvider = $(element).data("map-tiles-provider");
-      var mapAttribution = $(element).data("map-tiles-provider-attribution");
-
-      map.attributionControl.setPrefix(App.Map.attributionPrefix());
-      L.tileLayer(mapTilesProvider, { attribution: mapAttribution }).addTo(map);
-    },
-
-    // ... remaining methods like geozoneLayers, geozoneLayer, validCoordinates, etc. ...
-
   };
 }).call(this);

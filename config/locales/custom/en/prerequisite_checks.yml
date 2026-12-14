@@ -1,0 +1,98 @@
+en:
+  admin:
+    site_customization:
+      content_blocks:
+        content_block:
+          names:
+            prerequisite_check_mikro_wald: "Prerequisite check: micro forest"
+  settings:
+    prerequisite_checks:
+      mikro_wald:
+        constraints_url: "Prerequisite check micro forest: ArcGIS layer with restrictions"
+        constraints_url_description: "URL of an ArcGIS feature layer, e.g. https://services6.arcgis.com/…/FeatureServer/0. Fields: criterion_id, status (fail/warn), message_de, message_en, data_version. Empty: test data from config/prerequisite_checks.yml."
+        coverage_url: "Prerequisite check micro forest: ArcGIS layer with checked area"
+        coverage_url_description: "URL of an ArcGIS feature layer with the area covered by the data (field data_version). Empty: the whole area counts as checked. Only used together with the layer with restrictions."
+  activerecord:
+    attributes:
+      proposal:
+        prerequisite_check_key: "Prerequisite check"
+  custom:
+    prerequisite_checks:
+      checks:
+        mikro_wald: "Micro forest / greening (test data)"
+      select:
+        requires_check: "For this proposal we first check whether the prerequisites are met."
+      show:
+        title: "Check prerequisites: %{template}"
+        back: "Back to selection"
+        intro: "Before you create your proposal, we check whether the prerequisites are met. Answer a few questions and mark the location on the map."
+        location_title: "Mark the location on the map"
+        location_help: "Click on the map to mark the location of your proposal. You can drag the marker. Coloured areas have restrictions."
+        legend:
+          fail: "Not possible"
+          warn: "Possible with restrictions"
+          coverage: "Checked area"
+        submit: "Check prerequisites"
+        change_answers: "Change your answers"
+        incomplete: "Please answer all questions and mark the location on the map."
+      answers:
+        "yes": "Yes"
+        "no": "No"
+      questions:
+        private_property:
+          text: "Will the proposal be carried out on private property?"
+        is_owner:
+          text: "Are you the owner?"
+        owner_consent:
+          text: "Has the owner agreed to the proposal being published here?"
+          blocked: "Without the owner's consent the proposal cannot be published here. Please get their consent first."
+      criteria:
+        owner_consent: "Owner's consent"
+        protected_area: "Protected areas"
+        heritage_site: "Heritage protection"
+        utility_lines: "Underground utility lines"
+      block_config:
+        question: "Question %{number}"
+        errors:
+          syntax: "The text is not valid YAML (line %{line}: %{problem}). Common causes: indentation or a colon inside a text – put such texts in quotes."
+          not_a_map: "The text must consist of entries like \"key: value\"."
+          unknown_key: "Unknown entry \"%{key}\". Allowed: %{allowed}."
+          not_text: "%{where}: please enter a text."
+          questions_not_a_list: "\"questions\" must be a list (each question starts with \"- id: …\")."
+          no_questions: "\"questions\" must not be empty. Without a \"questions\" entry the default questions are used."
+          question_not_a_map: "%{where}: every question needs at least \"id\" and \"text\"."
+          unknown_question_key: "%{where}: unknown entry \"%{key}\". Allowed: %{allowed}."
+          invalid_id: "%{where}: \"id\" is missing or contains characters other than lowercase letters, digits and _."
+          duplicate_id: "%{where}: the id \"%{id}\" is used more than once."
+          unknown_translated_question: "%{where}: there is no question \"%{id}\" in the flow (existing: %{ids}). Questions and flow are defined in the block of the default language."
+          show_if_not_a_map: "%{where}: \"show_if\" must look like { question_id: yes }."
+          show_if_unknown_question: "%{where}: \"show_if\" refers to \"%{id}\", which is not an earlier question."
+          invalid_answer: "%{where}: \"%{value}\" is not a valid answer. Use yes or no."
+          criteria_not_a_map: "\"criteria\" must look like \"criterion_id: label\"."
+          unknown_criterion: "Unknown criterion \"%{id}\" (existing: %{ids}). New criteria must first be added to the geodata and to config/prerequisite_checks.yml."
+      result:
+        title:
+          pass: "Prerequisites met"
+          warn: "Possible, with restrictions"
+          fail: "Prerequisites not met"
+          unknown: "No automatic check possible"
+          unavailable: "Check currently unavailable"
+        summary:
+          pass: "According to our data nothing speaks against your proposal at this location."
+          warn: "Your proposal is possible here in principle. Please note the following."
+          fail: "The proposal cannot be carried out like this at this location. Choose another location or another template."
+          unknown: "We have no data for this location. You can still create a proposal; it will be reviewed manually."
+          unavailable: "The geodata could not be queried right now. You can still create a proposal; it will be reviewed manually."
+        status:
+          pass: "Met"
+          warn: "Note"
+          fail: "Not met"
+          unknown: "Unknown"
+          unavailable: "Unavailable"
+        outside_coverage: "The location is outside the area we have data for."
+        stopped: "With this answer the proposal is not possible here."
+        unavailable_message: "The data could not be queried."
+        data_version: "Data as of %{version}."
+        disclaimer: "This check is an automatic assessment and does not replace a permit."
+        create_proposal: "Create proposal for this location"
+        choose_other: "Choose another template"
