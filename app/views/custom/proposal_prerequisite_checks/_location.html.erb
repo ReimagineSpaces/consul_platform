@@ -2,7 +2,7 @@
   <legend><%= t("custom.prerequisite_checks.show.location_title") %></legend>
   <p class="help-text"><%= definition.location_help %></p>
 
-  <%= tag.div class: "prerequisite-check-map",
+  <%= tag.div class: "map prerequisite-check-map",
               data: {
                 prerequisite_check_map: "",
                 center_latitude: location[:latitude] || Setting["map.latitude"],

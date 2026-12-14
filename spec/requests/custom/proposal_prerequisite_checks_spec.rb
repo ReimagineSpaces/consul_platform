@@ -27,6 +27,8 @@ describe "Proposal prerequisite checks" do
       expect(response).to have_http_status :ok
       expect(response.body).to include I18n.t("custom.prerequisite_checks.questions.private_property.text")
       expect(response.body).to include "data-prerequisite-check-map"
+      # Consul's stylesheet only shows .map-marker pins inside a .map element
+      expect(response.body).to include 'class="map prerequisite-check-map"'
     end
 
     it "redirects to the proposal form when the template has no check" do

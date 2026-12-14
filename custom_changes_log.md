@@ -69,3 +69,7 @@ Questions, question flow and texts: content block "prerequisite_check_<key>" (Ad
 Geodata: settings "prerequisite_checks.<key>.constraints_url" / ".coverage_url" (Admin -> Settings -> Map). Empty = dummy GeoJSON from the YAML file. Settings are created by rake settings:add_new_settings (runs on deploy).
 The template form shows a help box with the current configuration to copy into the content block.
 Files: app/lib/custom/prerequisite_checks/block_config.rb, definition.rb (merges YAML, blocks, settings), app/models/custom/site_customization/content_block.rb (extra block names + validation), app/models/custom/setting.rb (new settings), app/components/custom/admin/settings/map_tab_component.rb, admin template _form, locales, specs in spec/lib/custom and spec/requests/custom
+
+## Fix: map pin not visible on the prerequisite check page
+Consul's layout.scss hides .map-marker pins unless they are inside an element with class "map". The check map container now has class "map prerequisite-check-map", so the chosen location shows a pin.
+Files: app/views/custom/proposal_prerequisite_checks/_location.html.erb, spec/requests/custom/proposal_prerequisite_checks_spec.rb
