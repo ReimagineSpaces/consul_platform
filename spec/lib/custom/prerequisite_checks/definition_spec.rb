@@ -69,6 +69,144 @@ describe PrerequisiteChecks::Definition do
     expect(definition.criterion_label("protected_area")).to eq protected_area_label
   end
 
+  describe "result texts" do
+    it "falls back to the locale files" do
+      expect(definition.result_title("pass")).to eq "Prerequisites met"
+      pending_summary = I18n.t("custom.prerequisite_checks.result.summary.pending")
+      expect(definition.result_summary("pending")).to eq pending_summary
+    end
+
+    it "takes texts from the block" do
+      SiteCustomization::ContentBlock.create!(name: block_name, locale: default_locale,
+                                              body: "result:\n  pass:\n    title: Super")
+
+      expect(definition.result_title("pass")).to eq "Super"
+      expect(definition.result_summary("pass")).to eq I18n.t("custom.prerequisite_checks.result.summary.pass")
+    end
+  end
+
+  it "lists the stopping questions and the geodata criteria before the check" do
+    criteria = definition.pending_criteria
+
+    expect(criteria.map(&:id)).to eq %w[owner_consent protected_area heritage_site utility_lines]
+    expect(criteria.map(&:status).uniq).to eq ["pending"]
+    expect(criteria.first.label).to eq "Owner's consent"
+  end
+
+  describe "#criterion_message" do
+    let(:check) do
+      PrerequisiteChecks::Definition.new("example", {
+        "criteria" => {
+          "footpath" => { "rule" => "exclude",
+                          "messages" => { "fail" => { "de" => "Kein Gehweg", "en" => "No footpath" },
+                                          "building" => { "de" => "Gebäude" }}},
+          "trees" => { "rule" => "exclude" }
+        }
+      })
+    end
+
+    it "looks up the message by message_key, then by status, in the user's language" do
+      expect(check.criteria).to eq %w[footpath trees]
+      expect(check.criterion_message("footpath", "fail")).to eq "No footpath"
+      expect(check.criterion_message("footpath", "fail", "unknown_key")).to eq "No footpath"
+      expect(check.criterion_message("footpath", "warn")).to be nil
+      expect(check.criterion_message("trees", "fail")).to be nil
+      I18n.with_locale(:de) { expect(check.criterion_message("footpath", "fail")).to eq "Kein Gehweg" }
+    end
+
+    it "falls back to another language" do
+      expect(check.criterion_message("footpath", "fail", "building")).to eq "Gebäude"
+    end
+  end
+
+  describe "criterion rules" do
+    def build(criteria)
+      PrerequisiteChecks::Definition.new("example", { "criteria" => criteria })
+    end
+
+    it "requires a known rule for every criterion" do
+      error = PrerequisiteChecks::Error
+
+      expect { build("footpath" => { "rule" => "inside" }) }.to raise_error error, /unknown rule "inside"/
+      expect { build("footpath" => { "messages" => {}}) }.to raise_error error, /missing/
+      expect { build(["footpath"]) }.to raise_error error, /must be a map/
+    end
+
+    it "knows which criteria are allowed areas" do
+      check = build("a" => { "rule" => "exclude" }, "b" => { "rule" => "require" })
+
+      expect(check.required_criteria).to eq ["b"]
+    end
+  end
+
+  describe "combined question sets" do
+    it "joins several sets in order" do
+      config = YAML.safe_load(<<~YAML, aliases: true)
+        question_sets:
+          a: &a
+            - id: first
+          b: &b
+            - id: second
+              blocking_answer: "no"
+        check:
+          questions: [*a, *b]
+      YAML
+
+      check = PrerequisiteChecks::Definition.new("example", config["check"])
+
+      expect(check.yaml_question_ids).to eq %w[first second]
+    end
+
+    it "rejects unquoted or equal blocking and warning answers" do
+      build = ->(question) { PrerequisiteChecks::Definition.new("example", "questions" => [question]) }
+      error = PrerequisiteChecks::Error
+
+      expect { build.call("id" => "a", "warning_answer" => true) }.to raise_error error, /quoted/
+      expect { build.call("id" => "a", "warning_answer" => "yes", "blocking_answer" => "yes") }
+        .to raise_error error, /must be different/
+      expect do
+        build.call("id" => "a", "warning_answer" => "yes", "blocking_answer" => "no")
+      end.not_to raise_error
+    end
+
+    it "rejects a question id used twice" do
+      config = { "questions" => [[{ "id" => "first" }], [{ "id" => "first" }]] }
+
+      expect { PrerequisiteChecks::Definition.new("example", config) }
+        .to raise_error PrerequisiteChecks::Error, /used more than once: first/
+    end
+  end
+
+  it "loads every check in config/prerequisite_checks.yml" do
+    PrerequisiteChecks.keys.each { |key| expect(PrerequisiteChecks.find(key).criteria).to be_present }
+  end
+
+  it "has German and English texts for every message in config/prerequisite_checks.yml" do
+    PrerequisiteChecks.keys.each do |key|
+      config = PrerequisiteChecks.configs.fetch(key)
+      next unless config["criteria"].is_a?(Hash)
+
+      config["criteria"].each do |id, options|
+        (options || {}).fetch("messages", {}).each do |message_key, texts|
+          expect(texts.keys).to match_array(%w[de en]), "#{key}.#{id}.messages.#{message_key}"
+        end
+      end
+    end
+  end
+
+  it "has German and English texts for every warning_answer in config/prerequisite_checks.yml" do
+    PrerequisiteChecks.keys.each do |key|
+      Array(PrerequisiteChecks.configs.fetch(key)["questions"]).flatten.each do |question|
+        next unless question["warning_answer"]
+
+        %i[de en].each do |locale|
+          text_key = "custom.prerequisite_checks.questions.#{question["id"]}.warning"
+          expect(I18n.exists?(text_key, locale)).to be(true), "#{key}: #{text_key} (#{locale})"
+        end
+      end
+    end
+  end
+
   describe "#store" do
     it "uses the YAML geodata without layer settings" do
       expect(definition.store).to be_a PrerequisiteChecks::GeojsonStore

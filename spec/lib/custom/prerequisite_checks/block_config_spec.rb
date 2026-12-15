@@ -27,8 +27,11 @@ describe PrerequisiteChecks::BlockConfig do
 
     expect(result).to be_valid
     expect(result.questions).to eq [
-      { "id" => "public_space", "show_if" => {}, "blocking_answer" => "no" },
-      { "id" => "shade", "show_if" => { "public_space" => "yes" }, "blocking_answer" => nil }
+      { "id" => "public_space", "show_if" => {}, "blocking_answer" => "no", "warning_answer" => nil },
+      { "id" => "shade",
+        "show_if" => { "public_space" => "yes" },
+        "blocking_answer" => nil,
+        "warning_answer" => nil }
     ]
     expect(result.intro).to eq "Hallo"
     expect(result.question_text("shade")).to eq "Gibt es Schatten?"
@@ -88,6 +91,55 @@ describe PrerequisiteChecks::BlockConfig do
     expect(config("questions: []").errors.join).to include "must not be empty"
   end
 
+  describe "warnings" do
+    it "reads warn_if and warn_message" do
+      body = "questions:\n- id: carpark\n  text: Tiefgarage?\n" \
+             "  warn_if: ja\n  warn_message: Wasserbehörde fragen"
+
+      result = config(body)
+
+      expect(result).to be_valid
+      expect(result.questions.first).to include("warning_answer" => "yes", "blocking_answer" => nil)
+      expect(result.warn_message("carpark")).to eq "Wasserbehörde fragen"
+    end
+
+    it "requires a valid answer, a message and an answer different from stop_if" do
+      body = "questions:\n- id: a\n  text: A\n  warn_if: vielleicht\n" \
+             "- id: b\n  text: B\n  warn_if: ja\n" \
+             "- id: c\n  text: C\n  warn_if: ja\n  warn_message: W\n  stop_if: ja\n  stop_message: S"
+
+      errors = config(body).errors.join("\n")
+
+      expect(errors).to include "warn_if"
+      expect(errors).to include "warn_message"
+      expect(errors).to match(/stop_if.*warn_if/)
+    end
+  end
+
+  describe "result texts" do
+    it "reads titles and summaries per status" do
+      result = config("result:\n  pending:\n    title: Wird geprüft\n  pass:\n    summary: Alles gut")
+
+      expect(result).to be_valid
+      expect(result.result_text("pending", :title)).to eq "Wird geprüft"
+      expect(result.result_text("pass", :summary)).to eq "Alles gut"
+      expect(result.result_text("pass", :title)).to be nil
+    end
+
+    it "reports unknown statuses and entries" do
+      errors = config("result:\n  great:\n    title: X\n  pass:\n    text: X\n  fail: X").errors.join("\n")
+
+      expect(errors).to include 'Unknown status "great"'
+      expect(errors).to include 'Unknown entry "text" under "result: pass"'
+      expect(errors).to include '"result: fail" must contain "title" and/or "summary"'
+    end
+  end
+
+  it "accepts labels for questions in the criteria" do
+    expect(config("criteria:\n  owner_consent: Zustimmung")).to be_valid
+    expect(config(flow + "  public_space: Öffentlich\n")).to be_valid
+  end
+
   describe "translation blocks" do
     it "ignores the flow and only accepts existing question ids" do
       result = config("questions:\n- id: is_owner\n  text: Own it?\n  show_if: { nothing: maybe }",
@@ -116,6 +168,10 @@ describe PrerequisiteChecks::BlockConfig do
       end).to eq %w[private_property is_owner owner_consent]
       expect(result.questions.last["blocking_answer"]).to eq "no"
       expect(result.question_text("is_owner")).to eq "Are you the owner?"
+      expect(result.questions_title).to eq "Questions about your proposal"
+      expect(result.criterion_label("owner_consent")).to eq "Owner's consent"
+      expect(result.result_text("pass", :title)).to eq "Prerequisites met"
+      expect(result.result_text("pending", :summary)).to include "we check for your proposal"
     end
   end
 end

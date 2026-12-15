@@ -7,7 +7,7 @@
     <h2 class="inline-block"><%= t("custom.admin.proposal_templates.index.title") %></h2>
 
     <% if @proposal_templates.any? %>
-      <h3><%= page_entries_info @proposal_templates %></h3>
+      <h3><%= t("custom.admin.proposal_templates.index.count", count: @proposal_templates.total_count) %></h3>
 
       <table>
         <thead>

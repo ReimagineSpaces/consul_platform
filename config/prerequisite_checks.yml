@@ -23,21 +23,45 @@
 #   questions:   yes/no questions shown one after the other. A question is
 #                only shown when all answers in `show_if` match. If the user
 #                gives the `blocking_answer`, the check stops and fails.
+#                If the user gives the `warning_answer`, a hint is shown and
+#                the question is listed as a warning in the result, but the
+#                check goes on. Both answers must be quoted ("yes"/"no") and
+#                differ from each other.
 #                Texts live in config/locales/custom/*/prerequisite_checks.yml
-#                under custom.prerequisite_checks.questions.<id>.
+#                under custom.prerequisite_checks.questions.<id> (text,
+#                blocked for the blocking answer, warning for the warning
+#                answer).
+#                Several question sets can be combined:
+#                  questions: [*set_a, *set_b]
 #   store:       where the precomputed geodata lives. When present, the user
 #                is asked to mark the location on a map as the last step.
 #                  type: geojson -> local files (dummy data for development)
 #                  type: arcgis  -> ArcGIS Feature Service layers
-#   criteria:    criterion ids looked up in the geodata. A criterion is
-#                "pass" when no constraint polygon for it contains the point.
+#   criteria:    criterion ids looked up in the geodata. Each one needs a
+#                `rule` (required):
+#                  exclude -> polygons are blocked areas (protected area).
+#                             Point in no polygon: pass. In a polygon: its
+#                             status, "fail" or else "warn".
+#                  require -> polygons are allowed areas (footpath). Point
+#                             in no polygon: fail (message "outside"). In a
+#                             polygon: its status, "pass" when it has none
+#                             (or "warn"/"fail" for special areas).
+#                Overlapping polygons of one criterion: the worst status.
+#                Under `messages`, the text shown per language: keyed by the
+#                feature's `message_key`, or by the status ("fail"/"warn"/
+#                "pass", "outside" for require) when it has none (or the key
+#                is not listed). No message: the status word is shown.
+#                Labels of the criteria live in the locale files under
+#                custom.prerequisite_checks.criteria.<id>.
 #   tolerance_m: points closer than this to a constraint polygon count as
 #                inside it (a pin is a point, an intervention is not).
 #
 # Geodata contract (both store types), one feature per constraint area:
-#   criterion_id, status ("fail" | "warn"), message_de, message_en,
-#   data_version. The coverage layer marks the area the analysis covered;
-#   outside of it every criterion is "unknown".
+#   criterion_id, status ("fail" | "warn", for require also "pass" or
+#   empty), optional message_key,
+#   data_version (ISO date, compared as text). Features carry no texts.
+#   The coverage layer marks the area the analysis covered; outside of it
+#   every criterion is "unknown".
 
 question_sets:
   property: &property_questions
@@ -48,16 +72,70 @@ question_sets:
     - id: owner_consent
       show_if: { private_property: "yes", is_owner: "no" }
       blocking_answer: "no"
+  abpflastern: &abpflastern_questions
+    - id: is_carpark
+      show_if: {}
+      
+    - id: is_production_area
+      show_if: {}
+      
+    - id: over800m2
+      show_if: {}
+      
+    - id: rettungsweg
+      show_if: {}
+      blocking_answer: "yes"
 
 checks:
   mikro_wald:
     questions: *property_questions
-    criteria: [protected_area, heritage_site, utility_lines]
-    tolerance_m: 2
+    criteria:
+      protected_area:
+        rule: exclude
+        messages:
+          fail:
+            de: "Der Ort liegt in einem Schutzgebiet (Testdaten). Hier sind Pflanzungen nicht erlaubt."
+            en: "The location is inside a protected area (test data). Planting is not allowed here."
+          water_protection:
+            de: "Der Ort liegt in einem Wasserschutzgebiet (Testdaten). Hier sind Pflanzungen nicht erlaubt."
+            en: "The location is inside a water protection area (test data). Planting is not allowed here."
+      heritage_site:
+        rule: exclude
+        messages:
+          warn:
+            de: "Der Ort liegt in einem Denkmalschutzbereich (Testdaten). Eine Abstimmung mit der Denkmalpflege ist nötig."
+            en: "The location is inside a heritage area (test data). The heritage authority has to be consulted."
+      utility_lines:
+        rule: exclude
+        messages:
+          warn:
+            de: "Im Untergrund verläuft eine Leitungstrasse (Testdaten). Tief wurzelnde Pflanzen sind eventuell nicht möglich."
+            en: "There are utility lines underground (test data). Deep-rooting plants may not be possible."
+    tolerance_m: 1
     store:
       type: geojson
       constraints: config/prerequisite_checks/dummy/constraints.geojson
       coverage: config/prerequisite_checks/dummy/coverage.geojson
+  abpflastern:
+    questions: [*abpflastern_questions, *property_questions]
+    criteria:
+      trinkwasserschutzgebiet:
+        rule: exclude
+        messages:
+          warn:
+            de: "Der Ort liegt in einem Wasserschutzgebiet. Vor der Entsiegelung muss die Wasserbehörde kontaktiert werden: wasserbehoerde@umwelt.bremen.de."
+            en: "The location is inside a protected area. Contact the water authority before unsealing: wasserbehoerde@umwelt.bremen.de."
+      altlasten:
+        rule: exclude
+        messages:
+          warn:
+            de: "Der Ort liegt auf einem Altlastenstandort. Er ist belastet und für den Anbau von Obst und Gemüse eventuell nicht geeignet. Vor der Entsiegelung muss die Wasserbehörde kontaktiert werden: wasserbehoerde@umwelt.bremen.de."
+            en: "The location is inside a contaminated site. The responsible authority has to be consulted: wasserbehoerde@umwelt.bremen.de."
+    tolerance_m: 0.5
+    store:
+      type: geojson
+      constraints: config/prerequisite_checks/abpflastern/constraints_abpfl_hb.geojson
+      coverage: config/prerequisite_checks/abpflastern/coverage.geojson
     # To use ArcGIS instead, upload both GeoJSON files as hosted feature
     # layers and replace the store with:
     #

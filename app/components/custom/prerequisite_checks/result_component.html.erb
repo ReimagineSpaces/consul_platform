@@ -1,34 +1,38 @@
-<section class="prerequisite-check-result callout <%= callout_class %>"
-         aria-labelledby="prerequisite-check-result-title"
-         data-result-status="<%= status %>">
-  <h2 id="prerequisite-check-result-title"><%= t("custom.prerequisite_checks.result.title.#{status}") %></h2>
-  <p><%= t("custom.prerequisite_checks.result.summary.#{status}") %></p>
+<%= tag.section(**section_attributes) do %>
+  <h2 id="<%= title_id %>"><%= definition.result_title(status) %></h2>
+  <p><%= definition.result_summary(status) %></p>
 
-  <% if result.criteria.any? %>
+  <% if criteria.any? %>
     <ul class="prerequisite-check-criteria no-bullet">
-      <% result.criteria.each do |criterion| %>
-        <li class="prerequisite-check-criterion <%= criterion.status %>">
+      <% criteria.each do |criterion| %>
+        <%= tag.li(**criterion_attributes(criterion)) do %>
           <span class="prerequisite-check-icon" aria-hidden="true"><%= icon(criterion.status) %></span>
-          <strong><%= criterion.label %>:</strong>
-          <span class="show-for-sr"><%= status_label(criterion.status) %>.</span>
-          <%= criterion.message.presence || status_label(criterion.status) %>
-        </li>
+          <% if pending? %>
+            <%= criterion.label %>
+          <% else %>
+            <strong><%= criterion.label %>:</strong>
+            <span class="show-for-sr"><%= status_label(criterion.status) %>.</span>
+            <%= criterion.message.presence || status_label(criterion.status) %>
+          <% end %>
+        <% end %>
       <% end %>
     </ul>
   <% end %>
 
-  <p class="help-text">
-    <% if result.data_version.present? %>
-      <%= t("custom.prerequisite_checks.result.data_version", version: result.data_version) %>
-    <% end %>
-    <%= t("custom.prerequisite_checks.result.disclaimer") %>
-  </p>
+  <% unless pending? %>
+    <p class="help-text">
+      <% if result.data_version.present? %>
+        <%= t("custom.prerequisite_checks.result.data_version", version: result.data_version) %>
+      <% end %>
+      <%= t("custom.prerequisite_checks.result.disclaimer") %>
+    </p>
 
-  <div class="prerequisite-check-actions">
-    <% if result.allows_proposal? && proposal_token %>
-      <%= link_to t("custom.prerequisite_checks.result.create_proposal"), create_proposal_path, class: "button" %>
-    <% end %>
-    <%= link_to t("custom.prerequisite_checks.result.choose_other"), select_template_proposals_path,
-                class: "button hollow" %>
-  </div>
-</section>
+    <div class="prerequisite-check-actions">
+      <% if result.allows_proposal? && proposal_token %>
+        <%= link_to t("custom.prerequisite_checks.result.create_proposal"), create_proposal_path, class: "button" %>
+      <% end %>
+      <%= link_to t("custom.prerequisite_checks.result.choose_other"), select_template_proposals_path,
+                  class: "button hollow" %>
+    </div>
+  <% end %>
+<% end %>

@@ -38,11 +38,19 @@ describe "Admin proposal templates" do
 
   it "shows the check in the list" do
     create(:proposal, tag_list: "proposal_template, check:mikro_wald")
-    create(:proposal, tag_list: "proposal_template, check:Abpflastern")
+    create(:proposal, tag_list: "proposal_template, check:Gone")
 
     get admin_proposal_templates_path
 
     expect(response.body).to include I18n.t("custom.prerequisite_checks.checks.mikro_wald")
-    expect(response.body).to include "Unknown check &quot;Abpflastern&quot;"
+    expect(response.body).to include "Unknown check &quot;gone&quot;"
+  end
+
+  it "shows how many templates there are" do
+    create_list(:proposal, 3, tag_list: "proposal_template")
+
+    get admin_proposal_templates_path
+
+    expect(response.body).to include "<h3>There are 3 proposals</h3>"
   end
 end

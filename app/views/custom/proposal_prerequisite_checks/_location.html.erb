@@ -10,10 +10,13 @@
                 zoom: location[:zoom] || Setting["map.zoom"],
                 tiles_provider: Rails.application.secrets.map_tiles_provider,
                 tiles_provider_attribution: Rails.application.secrets.map_tiles_provider_attribution,
-                layers: definition.store.map_layers
+                layers: definition.map_layers
               } %>
 
   <ul class="prerequisite-check-legend no-bullet">
+    <% if definition.required_criteria.any? %>
+      <li><span class="prerequisite-check-swatch allowed"></span><%= t("custom.prerequisite_checks.show.legend.allowed") %></li>
+    <% end %>
     <li><span class="prerequisite-check-swatch fail"></span><%= t("custom.prerequisite_checks.show.legend.fail") %></li>
     <li><span class="prerequisite-check-swatch warn"></span><%= t("custom.prerequisite_checks.show.legend.warn") %></li>
     <li><span class="prerequisite-check-swatch coverage"></span><%= t("custom.prerequisite_checks.show.legend.coverage") %></li>

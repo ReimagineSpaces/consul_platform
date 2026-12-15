@@ -7,6 +7,9 @@ de:
         index:
           title: "Vorlagen für Vorschläge"
           create: "Vorlage erstellen"
+          count:
+            one: "Es gibt 1 Vorschlag"
+            other: "Es gibt %{count} Vorschläge"
           image: "Bild"
           tags: "Schlagwörter"
           prerequisite_check: "Voraussetzungsprüfung"

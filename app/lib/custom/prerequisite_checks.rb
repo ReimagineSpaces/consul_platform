@@ -44,9 +44,11 @@ module PrerequisiteChecks
     keys.map { |key| [name_for(key), key] }
   end
 
+  # Check keys are lowercase. The tag may not be: tags are looked up case
+  # insensitively, so saving "check:abc" reuses an existing tag "check:Abc".
   def self.key_for(template)
     tag = template.tag_list.find { |name| name.start_with?(TAG_PREFIX) }
-    tag&.delete_prefix(TAG_PREFIX)&.strip
+    tag&.delete_prefix(TAG_PREFIX)&.strip&.downcase
   end
 
   def self.for_template(template)

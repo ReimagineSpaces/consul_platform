@@ -12,6 +12,7 @@
   var STYLES = {
     fail: { color: "#b5121b", fillColor: "#b5121b", fillOpacity: 0.3, weight: 1 },
     warn: { color: "#e09900", fillColor: "#e09900", fillOpacity: 0.3, weight: 1 },
+    allowed: { color: "#2e7d32", fillColor: "#2e7d32", fillOpacity: 0.3, weight: 1 },
     coverage: { color: "#555555", fill: false, weight: 2, dashArray: "6 4" }
   };
 
@@ -34,15 +35,25 @@
 
     initializeForm: function($form) {
       $form.on("change", "input[type=radio]", function() {
+        App.PrerequisiteCheck.invalidateResult($form);
         App.PrerequisiteCheck.updateSteps($form);
       });
       App.PrerequisiteCheck.updateSteps($form);
+    },
+
+    // A result belongs to the answers and location it was computed for:
+    // once either changes, show the neutral list again (and with it no
+    // "create proposal" link carrying the old location).
+    invalidateResult: function($form) {
+      $form.find("[data-check-result]").remove();
+      $form.find("[data-check-pending]").prop("hidden", false);
     },
 
     updateSteps: function($form) {
       var answers = {};
       var stopped = false;
       var blocked = false;
+      var visibleQuestions = {};
 
       $form.find("[data-question-id]").each(function() {
         var $question = $(this);
@@ -54,10 +65,13 @@
 
         App.PrerequisiteCheck.toggle($question, visible);
         $question.find("[data-blocked-message]").prop("hidden", true);
+        $question.find("[data-warning-message]").prop("hidden", true);
 
         if (!visible) {
           return;
         }
+
+        visibleQuestions[$question.data("question-id")] = true;
 
         answer = $question.find("input[type=radio]:checked").val();
         if (answer === undefined) {
@@ -67,11 +81,20 @@
 
         answers[$question.data("question-id")] = answer;
 
+        // A warning answer shows its hint; the questions go on.
+        if (answer === String($question.data("warning-answer"))) {
+          $question.find("[data-warning-message]").prop("hidden", false);
+        }
+
         if (answer === String($question.data("blocking-answer"))) {
           $question.find("[data-blocked-message]").prop("hidden", false);
           stopped = true;
           blocked = true;
         }
+      });
+
+      $form.find("[data-pending-question]").each(function() {
+        $(this).prop("hidden", !visibleQuestions[$(this).data("pending-question")]);
       });
 
       var $finalStep = $form.find("[data-final-step]");
@@ -136,7 +159,10 @@
               html: '<div class="map-icon"></div>'
             })
           }).addTo(map);
-          marker.on("dragend", updateInputs);
+          marker.on("dragend", function() {
+            App.PrerequisiteCheck.invalidateResult($form);
+            updateInputs();
+          });
         }
         updateInputs();
       };
@@ -152,6 +178,7 @@
       }
 
       map.on("click", function(event) {
+        App.PrerequisiteCheck.invalidateResult($form);
         placeMarker(event.latlng);
       });
       map.on("zoomend", function() {
@@ -167,8 +194,20 @@
     // Constraint areas are not interactive, so clicks inside them still
     // place the marker.
     addLayers: function(map, layers) {
+      // Same rules as PrerequisiteChecks::Runner#normalize_status: areas of
+      // "require" criteria are allowed areas unless they say otherwise.
+      var required = layers.required_criteria || [];
       var styleFor = function(feature) {
-        return feature.properties.status === "fail" ? STYLES.fail : STYLES.warn;
+        var status = feature.properties.status;
+        var allowed = status === undefined || status === null || status === "" || status === "pass";
+
+        if (status === "fail") {
+          return STYLES.fail;
+        } else if (allowed && required.indexOf(feature.properties.criterion_id) !== -1) {
+          return STYLES.allowed;
+        } else {
+          return STYLES.warn;
+        }
       };
 
       if (layers.type === "geojson") {
@@ -182,7 +221,12 @@
 
         if (layers.coverage_url) {
           L.esri.featureLayer({
-            url: layers.coverage_url, token: token, style: function() { return STYLES.coverage; }, interactive: false
+            url: layers.coverage_url,
+            token: token,
+            style: function() {
+              return STYLES.coverage;
+            },
+            interactive: false
           }).addTo(map);
         }
         L.esri.featureLayer({

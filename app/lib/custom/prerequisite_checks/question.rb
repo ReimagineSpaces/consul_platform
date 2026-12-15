@@ -4,12 +4,13 @@ module PrerequisiteChecks
   class Question
     OPTIONS = %w[yes no].freeze
 
-    attr_reader :id, :show_if, :blocking_answer
+    attr_reader :id, :show_if, :blocking_answer, :warning_answer
 
     def initialize(config, definition:)
       @id = config.fetch("id").to_s
       @show_if = (config["show_if"] || {}).to_h { |question_id, answer| [question_id.to_s, answer.to_s] }
       @blocking_answer = config["blocking_answer"]&.to_s
+      @warning_answer = config["warning_answer"]&.to_s
       @definition = definition
     end
 
@@ -25,12 +26,22 @@ module PrerequisiteChecks
       blocking_answer.present? && answer == blocking_answer
     end
 
+    # A warning answer shows a hint but, unlike a blocking answer, lets the
+    # user continue.
+    def warns?(answer)
+      warning_answer.present? && answer == warning_answer
+    end
+
     def text
       @definition.question_text(id)
     end
 
     def blocked_message
       @definition.stop_message(id)
+    end
+
+    def warning_message
+      @definition.warning_message(id)
     end
 
     def option_label(option)

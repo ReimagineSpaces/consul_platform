@@ -2,6 +2,7 @@
           data-question-id="<%= question.id %>"
           data-show-if="<%= question.show_if.to_json %>"
           data-blocking-answer="<%= question.blocking_answer %>"
+          data-warning-answer="<%= question.warning_answer %>"
           <%= "hidden" unless visible %>>
   <legend><%= question.text %></legend>
 
@@ -13,6 +14,12 @@
       <%= label_tag input_id, question.option_label(option) %>
     <% end %>
   </div>
+
+  <% if question.warning_answer.present? %>
+    <div class="callout warning" data-warning-message <%= "hidden" unless visible && question.warns?(answer) %>>
+      <p><%= question.warning_message %></p>
+    </div>
+  <% end %>
 
   <% if question.blocking_answer.present? %>
     <div class="callout alert" data-blocked-message <%= "hidden" unless blocked %>>

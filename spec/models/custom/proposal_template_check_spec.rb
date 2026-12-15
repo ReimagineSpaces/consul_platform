@@ -12,6 +12,16 @@ describe Proposal do
       expect(template.public_tag_list).to eq ["Grün"]
     end
 
+    it "finds the check when an existing tag has a different case" do
+      create(:proposal, tag_list: "check:Mikro_Wald")
+
+      template.update!(prerequisite_check_key: "mikro_wald")
+
+      expect(template.reload.tag_list).to include "check:Mikro_Wald"
+      expect(template.prerequisite_check_key).to eq "mikro_wald"
+      expect(PrerequisiteChecks.for_template(template).key).to eq "mikro_wald"
+    end
+
     it "is kept when the public tags change" do
       template.update!(prerequisite_check_key: "mikro_wald")
 

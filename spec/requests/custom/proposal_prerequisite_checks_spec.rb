@@ -31,6 +31,41 @@ describe "Proposal prerequisite checks" do
       expect(response.body).to include 'class="map prerequisite-check-map"'
     end
 
+    it "lists the prerequisites in a neutral box between the questions and the map, without actions" do
+      get proposal_template_check_path(template)
+
+      body = response.body
+      expect(body).to include 'data-result-status="pending"'
+      expect(body).to include I18n.t("custom.prerequisite_checks.result.title.pending")
+      expect(body).to include I18n.t("custom.prerequisite_checks.criteria.protected_area")
+      expect(body).to include 'data-pending-question="owner_consent"'
+      expect(body).not_to include "data-check-result"
+      expect(body).not_to include I18n.t("custom.prerequisite_checks.result.create_proposal")
+      expect(body).not_to include 'class="button hollow"'
+
+      heading = body.index(">#{I18n.t("custom.prerequisite_checks.show.questions_title")}</h2>")
+      question = body.index(I18n.t("custom.prerequisite_checks.questions.private_property.text"))
+      expect(heading).to be < question
+      box = body.index('data-result-status="pending"')
+      map = body.index("data-prerequisite-check-map")
+      expect(question).to be < box
+      expect(box).to be < map
+    end
+
+    it "shows the admin's result texts" do
+      SiteCustomization::ContentBlock.create!(
+        name: "prerequisite_check_mikro_wald", locale: Setting.default_locale.to_s,
+        body: "result:\n  pending:\n    title: Was wir prüfen\n  pass:\n    title: Passt"
+      )
+
+      get proposal_template_check_path(template)
+      expect(response.body).to include "Was wir prüfen"
+
+      post proposal_template_check_path(template),
+           params: { answers: { private_property: "no" }, latitude: "53.06", longitude: "8.83" }
+      expect(response.body).to include "Passt"
+    end
+
     it "redirects to the proposal form when the template has no check" do
       get proposal_template_check_path(template_without_check)
 
@@ -63,6 +98,30 @@ describe "Proposal prerequisite checks" do
       expect(response.body).to include "Only public space, sorry."
     end
 
+    it "shows a warning without stopping the check" do
+      SiteCustomization::ContentBlock.last.update!(
+        body: "questions:\n- id: carpark\n  text: Is there a car park below?\n" \
+              "  warn_if: yes\n  warn_message: Contact the water authority first."
+      )
+
+      get proposal_template_check_path(template)
+
+      expect(response.body).to include 'data-warning-answer="yes"'
+      expect(page_warning_hidden?).to be true
+
+      post proposal_template_check_path(template),
+           params: { answers: { carpark: "yes" }, latitude: "53.06", longitude: "8.83" }
+
+      expect(response.body).to include 'data-result-status="warn"'
+      expect(page_warning_hidden?).to be false
+      expect(response.body.scan("Contact the water authority first.").size).to eq 2
+      expect(response.body).to include I18n.t("custom.prerequisite_checks.result.create_proposal")
+    end
+
+    def page_warning_hidden?
+      Nokogiri::HTML(response.body).at_css("[data-warning-message]").key?("hidden")
+    end
+
     it "runs the geodata check when the admin's questions are answered" do
       post proposal_template_check_path(template),
            params: { answers: { public_space: "yes" }, latitude: "53.06", longitude: "8.83" }
@@ -79,6 +138,12 @@ describe "Proposal prerequisite checks" do
       expect(response).to have_http_status :ok
       expect(response.body).to include 'data-result-status="pass"'
       expect(response.body).to include "check_token="
+      expect(response.body).to include I18n.t("custom.prerequisite_checks.result.choose_other")
+
+      result = response.body.index("data-check-result")
+      expect(response.body.index("data-prerequisite-check-map")).to be > result
+      pending_box = response.body[/<section[^>]*data-check-pending[^>]*>/]
+      expect(pending_box).to include "hidden"
     end
 
     it "shows a failing result without a link to create the proposal" do

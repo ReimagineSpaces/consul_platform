@@ -46,6 +46,11 @@
       border: 1px solid #e09900;
     }
 
+    &.allowed {
+      background: rgba(#2e7d32, 0.4);
+      border: 1px solid #2e7d32;
+    }
+
     &.coverage {
       border: 2px dashed #555;
     }
@@ -53,6 +58,12 @@
 
   .prerequisite-check-result {
     margin-bottom: $line-height * 2;
+
+    // Before the check: neutral, nothing is decided yet.
+    &.prerequisite-check-pending {
+      background: #f5f5f5;
+      border-color: #cacaca;
+    }
   }
 
   .prerequisite-check-criterion {
@@ -72,13 +83,15 @@
   }
 
   .pass .prerequisite-check-icon { background: $success-color; }
+
   .warn .prerequisite-check-icon,
   .unknown .prerequisite-check-icon,
   .unavailable .prerequisite-check-icon { background: #e09900; }
   .fail .prerequisite-check-icon { background: $alert-color; }
 
-  .prerequisite-check-change-title {
-    font-size: $base-font-size * 1.25;
+  .pending .prerequisite-check-icon {
+    border: 2px solid #767676;
+    vertical-align: middle;
   }
 }
 

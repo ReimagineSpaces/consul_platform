@@ -73,3 +73,31 @@ Files: app/lib/custom/prerequisite_checks/block_config.rb, definition.rb (merges
 ## Fix: map pin not visible on the prerequisite check page
 Consul's layout.scss hides .map-marker pins unless they are inside an element with class "map". The check map container now has class "map prerequisite-check-map", so the chosen location shows a pin.
 Files: app/views/custom/proposal_prerequisite_checks/_location.html.erb, spec/requests/custom/proposal_prerequisite_checks_spec.rb
+
+## Prerequisite check: result box before and after the check, result texts in the content block
+The result box sits between the questions and the map. Before the check it is neutral (grey) and lists what will be checked (stop questions once asked, geodata criteria) with an empty-circle symbol, without buttons. After the check it shows the result with "Vorschlag für diesen Ort erstellen" / "Andere Vorlage wählen". Changing an answer or moving the pin replaces an old result with the neutral box again (the create link would otherwise carry the old location). Stop questions answered the right way are listed as met in the result.
+Content block "prerequisite_check_<key>" accepts an optional "result:" section with title/summary per status (pending, pass, warn, fail, unknown, unavailable); "criteria:" also accepts question ids (label of a stop question).
+Files: app/components/custom/prerequisite_checks/result_component.*, app/views/custom/proposal_prerequisite_checks/show.html.erb, app/lib/custom/prerequisite_checks/{block_config,definition,runner}.rb, app/assets/javascripts/custom/prerequisite_checks.js, app/assets/stylesheets/custom/prerequisite_checks.scss, locales, specs
+The questions have a heading ("Fragen zu deinem Vorschlag", same h2 style as the result box); content block key "questions_title" overrides it.
+
+## Doc: prerequisite_checks_howto.md
+How-to for configuring prerequisite checks (admin settings, content block format, adding a new check with the example "Bunter Gehweg", geodata contract).
+
+## Prerequisite check: messages in config/prerequisite_checks.yml instead of the geodata
+Features no longer carry message_de/message_en. Each criterion in config/prerequisite_checks.yml has "messages", per language, keyed by the feature's optional "message_key" or by its status (fail/warn). Geodata contract: criterion_id, status, optional message_key, data_version. The list form "criteria: [a, b]" still works (no messages). A spec checks that every message has de and en.
+Files: app/lib/custom/prerequisite_checks/{definition,runner}.rb, config/prerequisite_checks.yml, config/prerequisite_checks/dummy/constraints.geojson, locales (setting descriptions), specs, prerequisite_checks_howto.md
+
+## Prerequisite check: rule per criterion (exclude / require)
+Every criterion in config/prerequisite_checks.yml must have "rule": exclude = polygons are blocked areas (point in none: pass; in one: fail, otherwise warn), require = polygons are allowed areas (point in none: fail with message "outside"; in one: pass when it has no status or "pass", otherwise warn/fail). Missing or unknown rule: the check does not load (error). The short list form "criteria: [a, b]" is no longer accepted. On the map, allowed areas are drawn green with legend entry "Erlaubte Fläche". Mikro-Wald criteria: rule: exclude.
+Files: app/lib/custom/prerequisite_checks/{definition,runner}.rb, _location.html.erb, prerequisite_checks.js, prerequisite_checks.scss, config/prerequisite_checks.yml, locales (legend.allowed), specs, prerequisite_checks_howto.md (Bunter Gehweg now uses rule: require plus an exclude criterion)
+## Prerequisite check: non-blocking warnings and combined question sets
+Questions can have a warning answer: "warning_answer" in config/prerequisite_checks.yml (text: custom.prerequisite_checks.questions.<id>.warning) or "warn_if"/"warn_message" in the content block. With that answer a yellow hint appears below the question, the check goes on, and the result lists the question as a warning ("Hinweis"); the proposal can still be created. blocking_answer and warning_answer must be quoted and different, otherwise the check does not load. Several question sets can be combined: questions: [*set_a, *set_b]; a question id may appear only once per check.
+Files: app/lib/custom/prerequisite_checks/{question,definition,runner,block_config}.rb, _question.html.erb, prerequisite_checks.js, config/prerequisite_checks.yml (header), locales (result.question_warning, block_config error), specs, prerequisite_checks_howto.md (Bunter Gehweg: permanent_paint warns)
+
+## Admin proposal templates: count subheader
+The subheader on admin/proposal_templates used Kaminari's page_entries_info ("Es gibt 3Bürgervorschläge", missing space). Replaced by the own text custom.admin.proposal_templates.index.count ("Es gibt 3 Vorschläge" / "Es gibt 1 Vorschlag"), counting all templates.
+Files: app/views/custom/admin/proposal_templates/index.html.erb, config/locales/custom/{de,en}/proposal_templates.yml, spec/requests/custom/admin_proposal_templates_spec.rb
+
+## Prerequisite check: check key from tag is case-insensitive
+Tags are looked up case-insensitively, so choosing a check reused an existing tag with other case (e.g. "check:Abpflastern") and the check was "unknown". PrerequisiteChecks.key_for now downcases the key (check keys are always lowercase). Local dev DB: tag "check:Abpflastern" renamed to "check:abpflastern".
+Files: app/lib/custom/prerequisite_checks.rb, spec/models/custom/proposal_template_check_spec.rb

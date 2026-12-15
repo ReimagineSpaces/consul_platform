@@ -8,23 +8,29 @@
     <h1><%= t("custom.prerequisite_checks.show.title", template: @template.title) %></h1>
     <p class="lead"><%= @definition.intro %></p>
 
-    <% if @result %>
-      <%= render PrerequisiteChecks::ResultComponent.new(@result, template: @template,
-                                                                  proposal_token: @proposal_token) %>
-      <h2 class="prerequisite-check-change-title"><%= t("custom.prerequisite_checks.show.change_answers") %></h2>
-    <% end %>
-
     <%= form_tag proposal_template_check_path(@template),
                  method: :post,
                  class: "prerequisite-check-form",
                  data: { prerequisite_check: "", requires_location: @definition.spatial? } do %>
 
-      <% @definition.questions.each do |question| %>
-        <%= render "question", question: question,
-                               answer: @answers[question.id],
-                               visible: state.visible?(question),
-                               blocked: state.blocking_question == question %>
+      <section class="prerequisite-check-questions" aria-labelledby="prerequisite-check-questions-title">
+        <h2 id="prerequisite-check-questions-title"><%= @definition.questions_title %></h2>
+
+        <% @definition.questions.each do |question| %>
+          <%= render "question", question: question,
+                                 answer: @answers[question.id],
+                                 visible: state.visible?(question),
+                                 blocked: state.blocking_question == question %>
+        <% end %>
+      </section>
+
+      <%# The pending box replaces the result as soon as an answer or the location changes. %>
+      <% if @result %>
+        <%= render PrerequisiteChecks::ResultComponent.new(definition: @definition, template: @template,
+                                                           result: @result, proposal_token: @proposal_token) %>
       <% end %>
+      <%= render PrerequisiteChecks::ResultComponent.new(definition: @definition, template: @template,
+                                                         state: state, hidden: @result.present?) %>
 
       <div class="prerequisite-check-final-step" data-final-step <%= "hidden" unless state.complete? %>>
         <% if @definition.spatial? %>

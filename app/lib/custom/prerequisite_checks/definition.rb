@@ -8,12 +8,35 @@ module PrerequisiteChecks
   # * Texts come from the block in the current language, then the block in
   #   the default language, then the locale files.
   class Definition
+    # exclude: the point must not be inside a polygon of the criterion
+    #          (protected area); no polygon at the point -> pass.
+    # require: the point must be inside a polygon of the criterion
+    #          (footpath); no polygon at the point -> fail.
+    # Every criterion must name its rule in config/prerequisite_checks.yml.
+    RULES = %w[exclude require].freeze
+
     attr_reader :key, :criteria, :tolerance_m
 
     def initialize(key, config)
       @key = key.to_s
-      @yaml_questions = Array(config["questions"])
-      @criteria = Array(config["criteria"]).map(&:to_s)
+      # Several question sets can be combined: questions: [*set_a, *set_b]
+      # (YAML aliases give a list of lists, so it is flattened).
+      @yaml_questions = Array(config["questions"]).flatten
+      duplicates = yaml_question_ids.tally.select { |_id, count| count > 1 }.keys
+      if duplicates.any?
+        raise Error, "Check #{key}: question ids used more than once: #{duplicates.join(", ")}"
+      end
+
+      validate_question_answers
+
+      @criteria_config = normalize_criteria(config["criteria"])
+      @criteria = @criteria_config.keys
+      @criteria_config.each do |id, options|
+        next if RULES.include?(options["rule"].to_s)
+
+        raise Error, "Check #{key}, criterion #{id}: missing or unknown rule #{options["rule"].inspect} " \
+                     "(allowed: #{RULES.join(", ")})"
+      end
       @tolerance_m = config.fetch("tolerance_m", 0).to_f
       @store_config = config["store"]
       @block_configs = {}
@@ -29,6 +52,10 @@ module PrerequisiteChecks
 
     def question_ids
       question_configs.map { |question| question["id"].to_s }
+    end
+
+    def yaml_question_ids
+      @yaml_questions.map { |question| question["id"].to_s }
     end
 
     def questionnaire
@@ -54,6 +81,10 @@ module PrerequisiteChecks
       block_text(:intro) || I18n.t("custom.prerequisite_checks.show.intro")
     end
 
+    def questions_title
+      block_text(:questions_title) || I18n.t("custom.prerequisite_checks.show.questions_title")
+    end
+
     def location_help
       block_text(:location_help) || I18n.t("custom.prerequisite_checks.show.location_help")
     end
@@ -69,9 +100,63 @@ module PrerequisiteChecks
                default: I18n.t("custom.prerequisite_checks.result.stopped"))
     end
 
+    def warning_message(id)
+      block_text(:warn_message, id) ||
+        I18n.t("custom.prerequisite_checks.questions.#{id}.warning",
+               default: I18n.t("custom.prerequisite_checks.result.question_warning"))
+    end
+
     def criterion_label(id, default: nil)
       block_text(:criterion_label, id) ||
         I18n.t("custom.prerequisite_checks.criteria.#{id}", default: default || id.to_s.humanize)
+    end
+
+    def criterion_rule(id)
+      @criteria_config.dig(id.to_s, "rule").to_s
+    end
+
+    def required_criteria
+      criteria.select { |id| criterion_rule(id) == "require" }
+    end
+
+    # For the map: required areas are drawn as allowed areas.
+    def map_layers
+      store.map_layers.merge(required_criteria: required_criteria)
+    end
+
+    # The text shown next to a criterion that a feature of the geodata hits.
+    # Features only carry codes: the message is looked up in
+    # config/prerequisite_checks.yml by the feature's `message_key`, or by
+    # its status ("fail"/"warn") when it has none.
+    def criterion_message(id, status, message_key = nil)
+      messages = @criteria_config.dig(id.to_s, "messages") || {}
+      if message_key.present? && !messages.key?(message_key.to_s)
+        Rails.logger.warn("[PrerequisiteChecks] #{key}: no message \"#{message_key}\" for criterion #{id}")
+      end
+
+      localize(messages[message_key.to_s] || messages[status.to_s])
+    end
+
+    def result_title(status)
+      block_text(:result_text, status, :title) || I18n.t("custom.prerequisite_checks.result.title.#{status}")
+    end
+
+    def result_summary(status)
+      block_text(:result_text, status,
+                 :summary) || I18n.t("custom.prerequisite_checks.result.summary.#{status}")
+    end
+
+    # What the check looks at, shown before it runs: questions that can stop
+    # it, then the geodata criteria.
+    def pending_criteria
+      blocking = questions.select(&:blocking_answer).map do |question|
+        Criterion.new(id: question.id, status: "pending",
+                      label: criterion_label(question.id, default: question.text))
+      end
+      spatial = spatial? ? criteria.map do |id|
+        Criterion.new(id: id, status: "pending", label: criterion_label(id))
+      end : []
+      blocking + spatial
     end
 
     # The admin's block for a locale, or nil when there is none or it is
@@ -108,8 +193,41 @@ module PrerequisiteChecks
         nil
       end
 
+      # blocking_answer and warning_answer must be quoted ("yes"/"no": YAML
+      # reads a bare yes/no as true/false) and differ from each other.
+      def validate_question_answers
+        @yaml_questions.each do |question|
+          answers = question.slice("blocking_answer", "warning_answer")
+          answers.each do |name, answer|
+            next if Question::OPTIONS.include?(answer)
+
+            raise Error, "Check #{key}, question #{question["id"]}: #{name} must be " \
+                         "\"yes\" or \"no\" (quoted), not #{answer.inspect}"
+          end
+          next unless answers.size == 2 && answers.values.uniq.size == 1
+
+          raise Error, "Check #{key}, question #{question["id"]}: blocking_answer and warning_answer " \
+                       "must be different"
+        end
+      end
+
       def default_locale
         Setting.default_locale.to_s
+      end
+
+      # criteria: { a: { rule: exclude, messages: { fail: { de: …, en: … } } } }
+      def normalize_criteria(criteria)
+        return {} if criteria.nil?
+        raise Error, "Check #{key}: criteria must be a map of criterion ids" unless criteria.is_a?(Hash)
+
+        criteria.to_h { |id, options| [id.to_s, options.is_a?(Hash) ? options : {}] }
+      end
+
+      def localize(texts)
+        return texts.presence if texts.nil? || texts.is_a?(String)
+        return unless texts.is_a?(Hash)
+
+        texts[I18n.locale.to_s].presence || texts[default_locale].presence || texts.values.compact.first
       end
 
       def layer_settings

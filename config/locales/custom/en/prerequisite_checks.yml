@@ -9,7 +9,7 @@ en:
     prerequisite_checks:
       mikro_wald:
         constraints_url: "Prerequisite check micro forest: ArcGIS layer with restrictions"
-        constraints_url_description: "URL of an ArcGIS feature layer, e.g. https://services6.arcgis.com/…/FeatureServer/0. Fields: criterion_id, status (fail/warn), message_de, message_en, data_version. Empty: test data from config/prerequisite_checks.yml."
+        constraints_url_description: "URL of an ArcGIS feature layer, e.g. https://services6.arcgis.com/…/FeatureServer/0. Fields: criterion_id, status (fail/warn), optional message_key, data_version. The message texts are in config/prerequisite_checks.yml. Empty: test data from config/prerequisite_checks.yml."
         coverage_url: "Prerequisite check micro forest: ArcGIS layer with checked area"
         coverage_url_description: "URL of an ArcGIS feature layer with the area covered by the data (field data_version). Empty: the whole area counts as checked. Only used together with the layer with restrictions."
   activerecord:
@@ -26,14 +26,15 @@ en:
         title: "Check prerequisites: %{template}"
         back: "Back to selection"
         intro: "Before you create your proposal, we check whether the prerequisites are met. Answer a few questions and mark the location on the map."
+        questions_title: "Questions about your proposal"
         location_title: "Mark the location on the map"
         location_help: "Click on the map to mark the location of your proposal. You can drag the marker. Coloured areas have restrictions."
         legend:
+          allowed: "Allowed area"
           fail: "Not possible"
           warn: "Possible with restrictions"
           coverage: "Checked area"
         submit: "Check prerequisites"
-        change_answers: "Change your answers"
         incomplete: "Please answer all questions and mark the location on the map."
       answers:
         "yes": "Yes"
@@ -68,16 +69,23 @@ en:
           show_if_not_a_map: "%{where}: \"show_if\" must look like { question_id: yes }."
           show_if_unknown_question: "%{where}: \"show_if\" refers to \"%{id}\", which is not an earlier question."
           invalid_answer: "%{where}: \"%{value}\" is not a valid answer. Use yes or no."
+          same_stop_and_warn_answer: "%{where}: \"stop_if\" and \"warn_if\" must not have the same answer."
           criteria_not_a_map: "\"criteria\" must look like \"criterion_id: label\"."
-          unknown_criterion: "Unknown criterion \"%{id}\" (existing: %{ids}). New criteria must first be added to the geodata and to config/prerequisite_checks.yml."
+          unknown_criterion: "Unknown criterion \"%{id}\" (existing: %{ids}). Allowed are the geodata criteria and the question ids. New geodata criteria must first be added to the geodata and to config/prerequisite_checks.yml."
+          result_not_a_map: "\"result\" must consist of entries of the form \"status: ...\"."
+          unknown_result_status: "Unknown status \"%{status}\" under \"result\" (allowed: %{allowed})."
+          result_status_not_a_map: "\"result: %{status}\" must contain \"title\" and/or \"summary\"."
+          unknown_result_key: "Unknown entry \"%{key}\" under \"result: %{status}\" (allowed: %{allowed})."
       result:
         title:
+          pending: "These prerequisites will be checked"
           pass: "Prerequisites met"
           warn: "Possible, with restrictions"
           fail: "Prerequisites not met"
           unknown: "No automatic check possible"
           unavailable: "Check currently unavailable"
         summary:
+          pending: "As soon as you click “Check prerequisites”, we check for your proposal:"
           pass: "According to our data nothing speaks against your proposal at this location."
           warn: "Your proposal is possible here in principle. Please note the following."
           fail: "The proposal cannot be carried out like this at this location. Choose another location or another template."
@@ -91,6 +99,7 @@ en:
           unavailable: "Unavailable"
         outside_coverage: "The location is outside the area we have data for."
         stopped: "With this answer the proposal is not possible here."
+        question_warning: "Please note: your answer requires further steps before you start."
         unavailable_message: "The data could not be queried."
         data_version: "Data as of %{version}."
         disclaimer: "This check is an automatic assessment and does not replace a permit."

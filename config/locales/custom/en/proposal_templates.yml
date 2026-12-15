@@ -7,6 +7,9 @@ en:
         index:
           title: "Proposal Templates"
           create: "Create template"
+          count:
+            one: "There is 1 proposal"
+            other: "There are %{count} proposals"
           image: "Image"
           tags: "Tags"
           prerequisite_check: "Prerequisite check"
