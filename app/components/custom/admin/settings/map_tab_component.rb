@@ -14,6 +14,10 @@ class Admin::Settings::MapTabComponent
   # i18n-tasks-use t("settings.prerequisite_checks.mikro_wald.constraints_url_description")
   # i18n-tasks-use t("settings.prerequisite_checks.mikro_wald.coverage_url")
   # i18n-tasks-use t("settings.prerequisite_checks.mikro_wald.coverage_url_description")
+  # i18n-tasks-use t("settings.prerequisite_checks.abpflastern.constraints_url")
+  # i18n-tasks-use t("settings.prerequisite_checks.abpflastern.constraints_url_description")
+  # i18n-tasks-use t("settings.prerequisite_checks.abpflastern.coverage_url")
+  # i18n-tasks-use t("settings.prerequisite_checks.abpflastern.coverage_url_description")
   def settings
     check_settings = PrerequisiteChecks.keys.flat_map { |key| PrerequisiteChecks.setting_keys(key) }
     existing = Setting.where(key: check_settings).pluck(:key)

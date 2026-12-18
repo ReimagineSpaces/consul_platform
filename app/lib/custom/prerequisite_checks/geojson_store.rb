@@ -2,6 +2,12 @@ module PrerequisiteChecks
   # Reads constraint and coverage areas from local GeoJSON files. Meant for
   # development and demos; see ArcgisStore for production data.
   class GeojsonStore
+    # What the map needs from a feature (app/assets/javascripts/custom/
+    # prerequisite_checks.js colours areas by these). Other fields, like the
+    # values shown in messages, stay on the server: the GeoJSON is embedded
+    # in the page.
+    MAP_PROPERTIES = %w[criterion_id status].freeze
+
     def initialize(config)
       @constraints_path = Rails.root.join(config.fetch("constraints"))
       @coverage_path = config["coverage"].presence && Rails.root.join(config["coverage"])
@@ -23,7 +29,9 @@ module PrerequisiteChecks
     end
 
     def map_layers
-      { type: "geojson", constraints: constraints, coverage: coverage }
+      @map_layers ||= { type: "geojson",
+                        constraints: for_map(constraints, MAP_PROPERTIES),
+                        coverage: coverage && for_map(coverage, []) }
     end
 
     private
@@ -36,6 +44,12 @@ module PrerequisiteChecks
         return if @coverage_path.nil?
 
         @coverage ||= read(@coverage_path)
+      end
+
+      def for_map(collection, properties)
+        collection.merge("features" => collection["features"].map do |feature|
+          feature.merge("properties" => (feature["properties"] || {}).slice(*properties))
+        end)
       end
 
       def read(path)

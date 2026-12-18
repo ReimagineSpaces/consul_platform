@@ -101,3 +101,22 @@ Files: app/views/custom/admin/proposal_templates/index.html.erb, config/locales/
 ## Prerequisite check: check key from tag is case-insensitive
 Tags are looked up case-insensitively, so choosing a check reused an existing tag with other case (e.g. "check:Abpflastern") and the check was "unknown". PrerequisiteChecks.key_for now downcases the key (check keys are always lowercase). Local dev DB: tag "check:Abpflastern" renamed to "check:abpflastern".
 Files: app/lib/custom/prerequisite_checks.rb, spec/models/custom/proposal_template_check_spec.rb
+
+## Prerequisite check: same question keys everywhere
+config/prerequisite_checks.yml now uses the content block keys: stop_if (was blocking_answer) and warn_if (was warning_answer), with ja/nein or yes/no (quoting no longer needed). Locale texts: questions.<id>.stop_message (was blocked) and .warn_message (was warning). Old or unknown question keys stop the check from loading with an error naming the right key; texts in the YAML file are rejected with a hint to the locale files. Answer normalization shared (PrerequisiteChecks.normalize_answer).
+Files: app/lib/custom/prerequisite_checks.rb, app/lib/custom/prerequisite_checks/{definition,block_config}.rb, config/prerequisite_checks.yml, config/locales/custom/{de,en}/prerequisite_checks.yml, specs, prerequisite_checks_howto.md
+
+## Missing and unused translation keys fixed
+Admin proposal templates list: delete link and confirmation now use Consul's admin.actions.delete and admin.actions.confirm_delete (with the template title) instead of the non-existent admin.actions.destroy/confirm. Proposals map heading: new key custom.proposals.index.map_of_proposals ("Karte der Vorschläge" / "Map of proposals") instead of the non-existent proposals.index.map_of_proposals. i18n-tasks-use lines for the Abpflastern map settings added. i18n-tasks: no missing, no unused keys.
+Files: app/views/custom/admin/proposal_templates/index.html.erb, app/views/custom/proposals/index.html.erb, app/components/custom/proposals/index.html.erb, config/locales/custom/{de,en}/proposals_map.yml, app/components/custom/admin/settings/map_tab_component.rb
+
+## Prerequisite check: field values in messages
+Messages in config/prerequisite_checks.yml can show values of the feature at the point, e.g. "Die Steigung beträgt %{slope} %.". The field must be listed under the criterion's "fields:" (fields: [slope]); unlisted placeholders stop the check from loading. Values come from the feature whose message is shown (worst status). Numbers: max. 2 decimals, separators per language (own keys custom.prerequisite_checks.number.separator/delimiter, because Consul's German number format uses "."); true/false -> Ja/Nein; missing -> "–". GeoJSON map data now only contains criterion_id and status per feature (other fields stay on the server).
+Files: app/lib/custom/prerequisite_checks/{definition,runner,geojson_store}.rb, config/prerequisite_checks.yml (header), config/locales/custom/{de,en}/prerequisite_checks.yml (number), specs, prerequisite_checks_howto.md (section 4: Showing field values in messages)
+
+## Proposals list: template filter fixed
+The scope Proposal.not_templates built its subquery from "templates" inside the scope, which inherited the conditions, order and LIMIT/OFFSET of the query it was chained to: from page 2 of the proposals list on, templates were not excluded. Now the template ids come from the taggings directly (Proposal.template_ids, case-insensitive, hidden templates included).
+Files: app/models/custom/proposal.rb, spec/models/custom/proposal_templates_spec.rb
+
+## How-to: field values in the Bunter Gehweg example
+prerequisite_checks_howto.md: the Bunter Gehweg example now uses a field value end to end: a steep footpath stretch in constraints.geojson with "slope": "20" and "status": "warn"; footpath criterion with fields: [slope], a warn message showing %{slope} and a pass message as the text for normal footpaths; test points with the expected messages in step 5; section 4 uses the same example. Outdated note about 3 missing i18n keys removed.

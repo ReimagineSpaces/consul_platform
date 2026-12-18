@@ -24,6 +24,19 @@ module PrerequisiteChecks
   class Error < StandardError; end
   class StoreError < Error; end
 
+  # Answers in config/prerequisite_checks.yml and in content blocks can be
+  # written as ja/nein, yes/no or unquoted (YAML reads yes/no as booleans).
+  ANSWERS = {
+    "yes" => [true, "yes", "ja", "j", "y"],
+    "no" => [false, "no", "nein", "n"]
+  }.freeze
+
+  # "yes", "no", or nil for anything else.
+  def self.normalize_answer(answer)
+    value = answer.is_a?(String) ? answer.strip.downcase : answer
+    ANSWERS.find { |_, values| values.include?(value) }&.first
+  end
+
   # A new Definition each time: content blocks and settings may change
   # between requests, while the YAML file is read only once.
   def self.find(key)

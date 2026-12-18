@@ -51,6 +51,10 @@
 #                feature's `message_key`, or by the status ("fail"/"warn"/
 #                "pass", "outside" for require) when it has none (or the key
 #                is not listed). No message: the status word is shown.
+#                Messages can show field values of the feature, e.g.
+#                "Die Steigung beträgt %{slope} %.", when the field is listed
+#                under the criterion's `fields:` (fields: [slope]). Numbers
+#                are formatted for the user's language; missing values: "–".
 #                Labels of the criteria live in the locale files under
 #                custom.prerequisite_checks.criteria.<id>.
 #   tolerance_m: points closer than this to a constraint polygon count as
@@ -71,20 +75,20 @@ question_sets:
       show_if: { private_property: "yes" }
     - id: owner_consent
       show_if: { private_property: "yes", is_owner: "no" }
-      blocking_answer: "no"
+      stop_if: "no"
   abpflastern: &abpflastern_questions
     - id: is_carpark
       show_if: {}
-      
+      warn_if: "yes"
     - id: is_production_area
       show_if: {}
-      
+      warn_if: "yes"
     - id: over800m2
       show_if: {}
-      
+      warn_if: "yes"
     - id: rettungsweg
       show_if: {}
-      blocking_answer: "yes"
+      stop_if: "yes"
 
 checks:
   mikro_wald:
@@ -134,8 +138,8 @@ checks:
     tolerance_m: 0.5
     store:
       type: geojson
-      constraints: config/prerequisite_checks/abpflastern/constraints_abpfl_hb.geojson
-      coverage: config/prerequisite_checks/abpflastern/coverage.geojson
+      constraints: config/prerequisite_checks/abpflastern/202612_constraints_abpfl_hb.geojson
+      coverage: config/prerequisite_checks/abpflastern/Bremen_coverage.geojson
     # To use ArcGIS instead, upload both GeoJSON files as hosted feature
     # layers and replace the store with:
     #

@@ -43,6 +43,9 @@ de:
           coverage: "Geprüftes Gebiet"
         submit: "Voraussetzungen prüfen"
         incomplete: "Bitte beantworte alle Fragen und markiere den Ort auf der Karte."
+      number:
+        separator: ","
+        delimiter: "."
       answers:
         "yes": "Ja"
         "no": "Nein"
@@ -53,15 +56,19 @@ de:
           text: "Bist du die Eigentümerin?"
         owner_consent:
           text: "Hat die Eigentümerin zugestimmt, dass der Vorschlag hier veröffentlicht wird?"
-          blocked: "Ohne Zustimmung der Eigentümerin kann der Vorschlag hier nicht veröffentlicht werden. Bitte hole zuerst die Zustimmung ein."
+          stop_message: "Ohne Zustimmung der Eigentümerin kann der Vorschlag hier nicht veröffentlicht werden. Bitte hole zuerst die Zustimmung ein."
         is_carpark:
           text: "Handelt es sich um einen Parkplatz?"
+          warn_message: "Wenn es hier viel Verkehr und häufige Fahrzeugwechsel gibt, ist die Umsetzung eventuell nicht möglich."
         is_production_area:
           text: "Ist auf der Fläche produzierendes Gewerbe mit Warentransport?"
+          warn_message: "Hier müssen vermutlich häufig schwere Fahrzeuge fahren. Es kommen dann nur wenige Entsiegelungsmaßnahmen in Frage."
         over800m2:
           text: "Ist die Fläche, die abgepflastert werden soll, größer als 800 m²?"
+          warn_message: "Kontaktiere die Wasserbehörde und hanseWasser, bevor du mit der Umsetzung beginnst: kontakt@hanseWasser.de und wasserbehoerde@umwelt.bremen.de."
         rettungsweg:
           text: "Befindet sich auf der Fläche ein Rettungsweg, eine Feuerwehrzufahrt oder ähnliches?"
+          stop_message: "Für Rettungswege und Feuerwehrzufahrten gelten besondere Gesetze und Vorschriften, auch was den Bodenbelag betrifft. Sicher entsiegeln wird hier sehr schwierig. Bitte wende dich an die Feuerwehr, bevor du mit der Planung beginnst."
       criteria:
         owner_consent: "Zustimmung der Eigentümerin"
         protected_area: "Schutzgebiete"

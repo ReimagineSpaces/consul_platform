@@ -69,7 +69,8 @@ describe PrerequisiteChecks::Runner do
 
   describe "criteria with rule: require" do
     # A street from lat 53.0780 to 53.0800: footpaths along both edges, a
-    # narrow part of the north footpath marked "warn".
+    # narrow part of the north footpath and a steep part of the south
+    # footpath marked "warn".
     let(:footpaths) do
       square = ->(south, north, west = 8.80, east = 8.81) do
         [[[west, south], [east, south], [east, north], [west, north], [west, south]]]
@@ -85,7 +86,10 @@ describe PrerequisiteChecks::Runner do
             geometry: { type: "Polygon", coordinates: square.call(53.0799, 53.0800) }},
           { type: "Feature",
             properties: { criterion_id: "footpath", status: "warn", message_key: "narrow" },
-            geometry: { type: "Polygon", coordinates: square.call(53.0799, 53.0800, 8.809, 8.81) }}
+            geometry: { type: "Polygon", coordinates: square.call(53.0799, 53.0800, 8.809, 8.81) }},
+          { type: "Feature",
+            properties: { criterion_id: "footpath", status: "warn", slope: 8.25 },
+            geometry: { type: "Polygon", coordinates: square.call(53.0780, 53.0781, 8.809, 8.81) }}
         ]
       }
     end
@@ -96,8 +100,11 @@ describe PrerequisiteChecks::Runner do
         "criteria" => {
           "footpath" => {
             "rule" => "require",
+            "fields" => ["slope"],
             "messages" => { "outside" => { "en" => "Not on a footpath." },
-                            "narrow" => { "en" => "The footpath is narrow here." }}
+                            "narrow" => { "en" => "The footpath is narrow here." },
+                            "warn" => { "de" => "Die Steigung beträgt %{slope} %.",
+                                        "en" => "The slope is %{slope} %." }}
           }
         },
         "store" => { "type" => "geojson", "constraints" => File.join(dir, "footpaths.geojson") }
@@ -127,6 +134,21 @@ describe PrerequisiteChecks::Runner do
 
     it "marks the required criteria for the map" do
       expect(definition.map_layers[:required_criteria]).to eq ["footpath"]
+    end
+
+    it "shows the feature's field values in the message, formatted for the language" do
+      expect(message(run(53.07805, 8.8095, answers: {}), "footpath")).to eq "The slope is 8.25 %."
+
+      I18n.with_locale(:de) do
+        expect(message(run(53.07805, 8.8095, answers: {}), "footpath")).to eq "Die Steigung beträgt 8,25 %."
+      end
+    end
+
+    it "keeps field values off the map data embedded in the page" do
+      properties = definition.map_layers[:constraints]["features"].map { |feature| feature["properties"] }
+
+      expect(properties.last).to eq("criterion_id" => "footpath", "status" => "warn")
+      expect(properties.flat_map(&:keys).uniq).to match_array %w[criterion_id status]
     end
   end
 
@@ -163,19 +185,19 @@ describe PrerequisiteChecks::Runner do
     expect(result).to be_allows_proposal
   end
 
-  describe "questions with a warning_answer" do
+  describe "questions with warn_if" do
     let(:definition) do
       PrerequisiteChecks::Definition.new("example", {
         "questions" => [
-          { "id" => "carpark", "warning_answer" => "yes" },
-          { "id" => "consent", "blocking_answer" => "no" }
+          { "id" => "carpark", "warn_if" => "yes" },
+          { "id" => "consent", "stop_if" => "no" }
         ]
       })
     end
 
     before do
       allow(I18n).to receive(:t).and_call_original
-      allow(I18n).to receive(:t).with("custom.prerequisite_checks.questions.carpark.warning", any_args)
+      allow(I18n).to receive(:t).with("custom.prerequisite_checks.questions.carpark.warn_message", any_args)
                                 .and_return("Contact the water authority.")
     end
 

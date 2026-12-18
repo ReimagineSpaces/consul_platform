@@ -4,13 +4,19 @@ en:
       content_blocks:
         content_block:
           names:
-            prerequisite_check_mikro_wald: "Prerequisite check: micro forest"
+            prerequisite_check_mikro_wald: "Prerequisite check: micro forest" 
+            prerequisite_check_abpflastern: "Prerequisite check: desealing"
   settings:
     prerequisite_checks:
       mikro_wald:
         constraints_url: "Prerequisite check micro forest: ArcGIS layer with restrictions"
         constraints_url_description: "URL of an ArcGIS feature layer, e.g. https://services6.arcgis.com/…/FeatureServer/0. Fields: criterion_id, status (fail/warn), optional message_key, data_version. The message texts are in config/prerequisite_checks.yml. Empty: test data from config/prerequisite_checks.yml."
         coverage_url: "Prerequisite check micro forest: ArcGIS layer with checked area"
+        coverage_url_description: "URL of an ArcGIS feature layer with the area covered by the data (field data_version). Empty: the whole area counts as checked. Only used together with the layer with restrictions."
+      abpflastern:
+        constraints_url: "Prerequisite check desealing: ArcGIS layer with restrictions"
+        constraints_url_description: "URL of an ArcGIS feature layer, e.g. https://services6.arcgis.com/…/FeatureServer/0. Fields: criterion_id, status (fail/warn), optional message_key, data_version. The message texts are in config/prerequisite_checks.yml. Empty: test data from config/prerequisite_checks.yml."
+        coverage_url: "Prerequisite check desealing: ArcGIS layer with checked area"
         coverage_url_description: "URL of an ArcGIS feature layer with the area covered by the data (field data_version). Empty: the whole area counts as checked. Only used together with the layer with restrictions."
   activerecord:
     attributes:
@@ -19,7 +25,8 @@ en:
   custom:
     prerequisite_checks:
       checks:
-        mikro_wald: "Micro forest / greening (test data)"
+        mikro_wald: "Micro forest"
+        abpflastern: "Desealing"
       select:
         requires_check: "For this proposal we first check whether the prerequisites are met."
       show:
@@ -36,6 +43,9 @@ en:
           coverage: "Checked area"
         submit: "Check prerequisites"
         incomplete: "Please answer all questions and mark the location on the map."
+      number:
+        separator: "."
+        delimiter: ","
       answers:
         "yes": "Yes"
         "no": "No"
@@ -46,7 +56,19 @@ en:
           text: "Are you the owner?"
         owner_consent:
           text: "Has the owner agreed to the proposal being published here?"
-          blocked: "Without the owner's consent the proposal cannot be published here. Please get their consent first."
+          stop_message: "Without the owner's consent the proposal cannot be published here. Please get their consent first."
+        is_carpark:
+          text: "Is this a car park?"
+          warn_message: "If there is a lot of traffic and frequent vehicle changes, implementation may not be possible."
+        is_production_area:
+          text: "Is this a production area with goods being transported?"
+          warn_message: "If there is a lot of traffic with heavy vehicles, implementation may not be possible."
+        over800m2:
+          text: "Is the area larger than 800 m²?"
+          warn_message: "Get in touch with water authorities and hanseWasser before you start implementation: kontakt@hanseWasser.de and wasserbehoerde@umwelt.bremen.de."
+        rettungsweg:
+          text: "Is this a rescue route?"
+          stop_message: "For rescue routes and fire department access roads, special laws and regulations apply, including those concerning the type of ground covering. Safe implementation will be very difficult here. Please contact the fire department before planning."
       criteria:
         owner_consent: "Owner's consent"
         protected_area: "Protected areas"

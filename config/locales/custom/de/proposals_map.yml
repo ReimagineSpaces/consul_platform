@@ -1,5 +1,7 @@
 de:
   custom:
     proposals:
+      index:
+        map_of_proposals: "Karte der Vorschläge"
       map:
         arcgis_layer: "Ideen aus ArcGIS anzeigen"

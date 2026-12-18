@@ -68,7 +68,7 @@ module PrerequisiteChecks
           else
             worst = hits.max_by { |feature| SEVERITY.fetch(normalize_status(feature["status"], required)) }
             status = normalize_status(worst["status"], required)
-            criterion(id, status, definition.criterion_message(id, status, worst["message_key"]))
+            criterion(id, status, definition.criterion_message(id, status, worst["message_key"], worst))
           end
         end
       end

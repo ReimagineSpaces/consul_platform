@@ -4,11 +4,23 @@ class Proposal
   TEMPLATE_TAG_NAME = "proposal_template".freeze
 
   scope :templates,     -> { tagged_with(TEMPLATE_TAG_NAME) }
-  scope :not_templates, -> { where.not(id: templates) }
+  # Built from the taggings on its own: `templates` called inside this scope
+  # would inherit the conditions, order and LIMIT/OFFSET of the query it is
+  # chained to, so from page 2 of a list on templates were not excluded.
+  scope :not_templates, -> { where.not(id: template_ids) }
   scope :active_templates, -> { templates.where(retired_at: nil) }
 
   before_validation :apply_prerequisite_check_key
   validate :prerequisite_check_key_exists
+
+  # Ids of all templates, hidden ones included (case-insensitive, like
+  # tagged_with).
+  def self.template_ids
+    ActsAsTaggableOn::Tagging.joins(:tag)
+                             .where(taggable_type: "Proposal", context: "tags")
+                             .where("LOWER(tags.name) = ?", TEMPLATE_TAG_NAME)
+                             .select(:taggable_id)
+  end
 
   def template?
     tag_list.include?(TEMPLATE_TAG_NAME)

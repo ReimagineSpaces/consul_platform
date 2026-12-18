@@ -51,10 +51,6 @@ module PrerequisiteChecks
     RESULT_KEYS = %w[title summary].freeze
     QUESTION_KEYS = %w[id text show_if stop_if stop_message warn_if warn_message].freeze
     ID_FORMAT = /\A[a-z0-9_]+\z/
-    ANSWERS = {
-      "yes" => [true, "yes", "ja", "j", "y"],
-      "no" => [false, "no", "nein", "n"]
-    }.freeze
 
     attr_reader :errors
 
@@ -308,8 +304,7 @@ module PrerequisiteChecks
       end
 
       def normalize_answer(answer)
-        value = answer.is_a?(String) ? answer.strip.downcase : answer
-        ANSWERS.find { |_, values| values.include?(value) }&.first
+        PrerequisiteChecks.normalize_answer(answer)
       end
 
       def error(type, **)

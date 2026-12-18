@@ -101,7 +101,7 @@ questions:                         # only in the default language: defines the f
     stop_message: "Ohne Zustimmung … nicht veröffentlicht werden."
   - id: carpark
     text: "Liegt unter der Fläche eine Tiefgarage?"
-    warn_if: ja                                    # this answer shows a hint, the check goes on
+    warn_if: ja                                   # this answer shows a hint, the check goes on
     warn_message: "Bitte sprich vor Beginn mit der Wasserbehörde."
 
 criteria:                          # labels in the result box
@@ -188,7 +188,7 @@ admin area (step 7).
 
 ### Step 1: Geodata
 
-Create `config/prerequisite_checks/bunter_gehweg/` with two files.
+Create `config/prerequisite_checks/bunter_gehweg/` with two files. The files have to use EPSG:4326 / WGS84 as the coordinate system. 
 
 `coverage.geojson`: the area for which data exists:
 
@@ -231,6 +231,14 @@ across the north footpath:
         "type": "Polygon",
         "coordinates": [[ [8.8000, 53.0799], [8.8100, 53.0799], [8.8100, 53.0800], [8.8000, 53.0800], [8.8000, 53.0799] ]]
       }
+    },  
+     {
+      "type": "Feature",
+      "properties": { "criterion_id": "footpath", "status": "warn", "slope": "20", "data_version": "2026-12-14" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[ [8.8090, 53.0780], [8.8100, 53.0780], [8.8100, 53.0781], [8.8090, 53.0781], [8.8090, 53.0780] ]]
+      }
     },
     {
       "type": "Feature",
@@ -245,15 +253,25 @@ across the north footpath:
 ```
 
 Result: latitude 53.0780–53.0781 (south) and 53.0799–53.0800 (north) are
-footpath, everything between is roadway. Longitude 8.806–8.807 on the north
-footpath is in the access zone.
+footpath, everything between is roadway. On the south footpath, longitude
+8.809–8.810 is a steep stretch with a slope of 20 %. Longitude 8.806–8.807 on
+the north footpath is in the access zone.
 
-- **Footpath polygons have no `status`.** For a `require` criterion that
-  means "allowed". A special part of a footpath could still carry
-  `"status": "warn"` (e.g. narrow, with a `message_key`) or `"fail"` (e.g.
-  under construction).
-- **The features contain no texts**, only codes. The messages come from
-  `config/prerequisite_checks.yml` (step 2).
+- **Normal footpath polygons have no `status`.** For a `require` criterion
+  that means "allowed". A special part of a footpath carries
+  `"status": "warn"` (here: the steep stretch) or `"fail"` (e.g. under
+  construction).
+- **The steep stretch is a separate polygon on top of the footpath.** Where
+  polygons of one criterion overlap, the worst status counts: there, `warn`
+  wins over the footpath without status, and the message is taken from the
+  steep polygon, including its `slope`.
+- **`"slope": "20"` is a value that messages can show** as `%{slope}`
+  (step 2). Any field name works, as long as it is listed under `fields:` of
+  the criterion. The value can be text (`"20"`) or a number (`20`). Use a
+  number for decimals (`20.5`, not `"20,5"`), so it is shown as "20,5" in
+  German and "20.5" in English.
+- **The features contain no texts**, only codes and values. The messages
+  come from `config/prerequisite_checks.yml` (step 2).
 
 For production, publish the same two layers in ArcGIS and enter their URLs in
 step 7 instead.
@@ -267,20 +285,27 @@ Add under `checks:` (next to `mikro_wald`):
     questions:
       - id: walkable
         show_if: {}
-        blocking_answer: "no"
+        stop_if: nein
       - id: permanent_paint
-        show_if: { walkable: "yes" }
-        warning_answer: "yes"    # shows a hint, does not stop the check
+        show_if: { walkable: ja }
+        warn_if: ja              # shows a hint, does not stop the check
       - id: approved_paint
-        show_if: { walkable: "yes", permanent_paint: "yes" }
-        blocking_answer: "no"
+        show_if: { walkable: ja, permanent_paint: ja }
+        stop_if: nein
     criteria:
       footpath:
         rule: require            # polygons are allowed areas: the point must be inside one
+        fields: [slope]          # fields of the geodata that the messages may show
         messages:
-          outside:
+          outside:               # point on no footpath polygon
             de: "Der markierte Ort liegt nicht auf einem Gehweg."
             en: "The marked location is not on a footpath."
+          pass:                  # footpath without status
+            de: "Der markierte Ort liegt auf einem Gehweg ohne starke Steigung."
+            en: "The marked location is on a footpath without a steep slope."
+          warn:                  # footpath polygon with "status": "warn" (the steep stretch)
+            de: "Die Steigung beträgt %{slope} %. Der Weg ist für Rollstuhlfahrende nicht geeignet."
+            en: "The slope is %{slope} %. The path is not suitable for wheelchair users."
       fire_access:
         rule: exclude            # polygons are blocked areas: the point must not be inside one
         messages:
@@ -301,17 +326,29 @@ Add under `checks:` (next to `mikro_wald`):
 - `messages`: the text shown next to the criterion in the result, chosen by
   the feature's `message_key`, otherwise by the outcome (`fail`, `warn`,
   `pass`, and `outside` for a `require` criterion when the point is in none
-  of its polygons). Without a matching message the result shows only
+  of its polygons). For `footpath` there is one text per outcome: `outside`
+  (not on a footpath), `pass` (on a normal footpath) and `warn` (on the steep
+  stretch, with the slope). Without a `pass` message, a normal footpath
+  shows just "Erfüllt". Without a matching message the result shows only
   "Nicht erfüllt"/"Hinweis"/"Erfüllt". Write every message in German **and**
   English (a spec checks this).
-- In this file the answers must be **quoted** `"yes"`/`"no"`. Unquoted, YAML
-  reads them as true/false. The keys here are `blocking_answer` and
-  `warning_answer`, not `stop_if`/`warn_if` as in the content block.
-- `blocking_answer` stops the check (text: `blocked` in the locale file).
-  `warning_answer` only shows a hint and lists the question as "Hinweis" in
-  the result (text: `warning` in the locale file). They must differ.
+- Questions use the **same keys as the content block**: `show_if`, `stop_if`
+  and `warn_if`, with the answers `ja`/`nein` (or `yes`/`no`).
+  `stop_if` stops the check, and its text is `stop_message` in the locale
+  file. `warn_if` only shows a hint and lists the question as "Hinweis" in
+  the result, and its text is `warn_message` in the locale file. The two
+  answers must differ.
+- The question texts themselves (`text`, `stop_message`, `warn_message`) go
+  in the locale files (step 3), not in this file. A wrong or old key
+  (`blocking_answer`, `warning_answer`, `stop_message` here) stops the check
+  from loading with an error that names the right key.
 - Questions that several checks share can be defined once as a question
   set and combined. See "Reusing questions: question sets" below.
+- `fields: [slope]` and `%{slope}`: the `warn` message shows the value of
+  the field `slope` of the steep polygon: *"Die Steigung beträgt 20 %. Der
+  Weg ist für Rollstuhlfahrende nicht geeignet."* Every placeholder must be
+  listed under `fields:`, otherwise the check does not load. Details in
+  section 4, "Showing field values in messages".
 - `tolerance_m`: points this close to a polygon count as inside it, for all
   criteria of the check. For `require` criteria that is lenient (a pin 1 m
   next to the footpath still counts). For `exclude` criteria it is strict (1 m
@@ -336,17 +373,17 @@ question_sets:
     - id: private_property
       show_if: {}
     - id: is_owner
-      show_if: { private_property: "yes" }
+      show_if: { private_property: ja }
     - id: owner_consent
-      show_if: { private_property: "yes", is_owner: "no" }
-      blocking_answer: "no"
+      show_if: { private_property: ja, is_owner: nein }
+      stop_if: nein
   unsealing: &unsealing_questions
     - id: is_carpark
       show_if: {}
-      warning_answer: "yes"
+      warn_if: ja
     - id: rettungsweg
       show_if: {}
-      blocking_answer: "yes"
+      stop_if: ja
 ```
 
 **2. Use them in a check.** There are three forms.
@@ -375,12 +412,12 @@ line):
       - *property_questions
       - id: walkable
         show_if: {}
-        blocking_answer: "no"
+        stop_if: nein
 ```
 
 The page shows the questions in exactly this order. A question's `show_if`
 may refer to any question that comes before it, also in an earlier set (for
-example `show_if: { private_property: "no" }` in the second set).
+example `show_if: { private_property: nein }` in the second set).
 
 **Rules and pitfalls:**
 
@@ -398,7 +435,7 @@ example `show_if: { private_property: "no" }` in the second set).
 - **Changing a set changes every check that uses it.** Check them all after
   editing a set.
 - **Texts belong to the question id, not to the check.** The question texts
-  (`text`, `blocked`, `warning` under
+  (`text`, `stop_message`, `warn_message` under
   `custom.prerequisite_checks.questions.<id>` in the locale files) are the
   same in every check that uses the question. For a different wording in one
   check, use that check's content block (section 2).
@@ -435,13 +472,13 @@ de:
       questions:
         walkable:
           text: "Bleibt der Gehweg für Fußgänger*innen, Rollstühle und Kinderwagen jederzeit frei begehbar?"
-          blocked: "Gehwege müssen frei begehbar bleiben. So kann der Vorschlag nicht umgesetzt werden."
+          stop_message: "Gehwege müssen frei begehbar bleiben. So kann der Vorschlag nicht umgesetzt werden."
         permanent_paint:
           text: "Soll dauerhafte Farbe verwendet werden (statt Straßenkreide)?"
-          warning: "Dauerhafte Farbe muss vor dem Auftragen beim Amt für Straßen und Verkehr angemeldet werden."
+          warn_message: "Dauerhafte Farbe muss vor dem Auftragen beim Amt für Straßen und Verkehr angemeldet werden."
         approved_paint:
           text: "Ist die Farbe rutschfest und für Gehwegbeläge zugelassen?"
-          blocked: "Dauerhafte Farbe auf Gehwegen muss rutschfest und zugelassen sein."
+          stop_message: "Dauerhafte Farbe auf Gehwegen muss rutschfest und zugelassen sein."
       criteria:
         footpath: "Lage auf einem Gehweg"
         fire_access: "Feuerwehrzufahrt"
@@ -482,10 +519,19 @@ name and the settings are created from the YAML automatically.
 bin/rspec spec/i18n_spec.rb spec/lib/custom spec/requests/custom
 ```
 
-`i18n_spec` currently reports 3 missing keys unrelated to the checks
-(`admin.actions.confirm`, `admin.actions.destroy`,
-`proposals.index.map_of_proposals`). Any further missing or unused key
-points to a typo in step 3 or 4.
+All specs must pass. A missing or unused key in `i18n_spec` points to a typo
+in step 3 or 4.
+
+Then open the check page (step 7), answer "Bleibt der Gehweg … frei
+begehbar?" with "Ja" and "Soll dauerhafte Farbe verwendet werden?" with
+"Nein" (a "Ja" there adds its own warning), and set the pin on these points:
+
+| Pin (latitude, longitude) | Where | Footpath result |
+|---|---|---|
+| 53.07805, 8.8030 | south footpath | Erfüllt: "Der markierte Ort liegt auf einem Gehweg ohne starke Steigung." |
+| 53.07805, 8.8095 | steep stretch | Hinweis: "Die Steigung beträgt 20 %. Der Weg ist für Rollstuhlfahrende nicht geeignet." |
+| 53.0790, 8.8030 | roadway | Nicht erfüllt: "Der markierte Ort liegt nicht auf einem Gehweg." |
+| 53.07995, 8.8065 | north footpath, access zone | Erfüllt (footpath); fire brigade access: Hinweis |
 
 ### Step 6: Deploy (or local dev)
 
@@ -500,9 +546,11 @@ points to a typo in step 3 or 4.
 
 1. Admin → **Vorlagen für Vorschläge** → **create** the template "Bunter
    Gehweg" (or edit it) → "Voraussetzungsprüfung": **Bunter Gehweg** → save.
-2. Optional: a content block "Voraussetzungsprüfung: Bunter Gehweg" (German) for
-   your own texts. The help box on the template form shows the current
-   configuration to copy. A tested example:
+2. Optional: add a content block "Voraussetzungsprüfung: Bunter Gehweg" (German) for
+   your own texts. This can be done under admin/site_customization/content_blocks.
+   The help box on the template form shows the current
+   configuration to copy. In this content block, no new criteria can be added. It is mainly meant for adjusting the wording to the questions.
+   A tested example:
 
    ```yaml
    intro: "Du möchtest einen Gehweg bunt gestalten? Beantworte ein paar Fragen und markiere die Stelle auf der Karte."
@@ -570,6 +618,7 @@ the legend then shows "Erlaubte Fläche".
 | `status` | depends | `exclude` criteria: `"fail"` (blocks) or `"warn"` (note). Anything else, including a missing status, counts as `"warn"`, so a typo never lets a proposal through. `require` criteria: leave it out (or `"pass"`) for normal allowed areas; `"warn"`/`"fail"` for special parts. |
 | `message_key` | optional | Short code, e.g. `"water_protection"`. Picks the message under `criteria: <id>: messages: <message_key>` in `config/prerequisite_checks.yml`. Without it, or if that key is not listed there, the message for the outcome (`fail`/`warn`/`pass`) is used. |
 | `data_version` | recommended | ISO date, e.g. `"2026-12-14"`. The result shows the newest value of the coverage area and all hit features as "Datenstand". Values are compared **as text**, so always use the same format. |
+| any other field | optional | Values that messages can show, e.g. `slope`. Only fields listed under `fields:` of the criterion are used. See "Showing field values in messages" below. |
 | geometry | yes | `Polygon` or `MultiPolygon`. GeoJSON: WGS84, coordinates as **[longitude, latitude]**. ArcGIS: any coordinate system; the query sends WGS84 and ArcGIS converts. |
 
 How the result is computed for the marked point:
@@ -614,6 +663,94 @@ Consequences:
   criterion. An unknown key falls back to the status message and is logged as
   `[PrerequisiteChecks] <check>: no message "<key>" for criterion <id>`.
 
+### Showing field values in messages
+
+A message can show values from the polygon at the marked point. The
+"Bunter Gehweg" example (section 3) shows the slope of a steep footpath
+stretch. All it takes are these three parts:
+
+**1. Geodata (step 1):** the value as a field of the feature, here
+`"slope": "20"` on the steep stretch, which is marked `"status": "warn"`:
+
+```json
+{ "type": "Feature",
+  "properties": { "criterion_id": "footpath", "status": "warn", "slope": "20", "data_version": "2026-12-14" },
+  "geometry": { "type": "Polygon", "coordinates": [[ [8.8090, 53.0780], [8.8100, 53.0780], [8.8100, 53.0781], [8.8090, 53.0781], [8.8090, 53.0780] ]] } }
+```
+
+**2. `config/prerequisite_checks.yml` (step 2):** list the field under
+`fields:` and use it in a message as `%{slope}`. The `pass` message is the
+alternative text for footpaths without a status:
+
+```yaml
+      footpath:
+        rule: require
+        fields: [slope]                # fields the messages may show
+        messages:
+          outside:
+            de: "Der markierte Ort liegt nicht auf einem Gehweg."
+            en: "The marked location is not on a footpath."
+          pass:
+            de: "Der markierte Ort liegt auf einem Gehweg ohne starke Steigung."
+            en: "The marked location is on a footpath without a steep slope."
+          warn:
+            de: "Die Steigung beträgt %{slope} %. Der Weg ist für Rollstuhlfahrende nicht geeignet."
+            en: "The slope is %{slope} %. The path is not suitable for wheelchair users."
+```
+
+**3. Result** for the marked point:
+
+| Pin on | Status | Message |
+|---|---|---|
+| the steep stretch | Hinweis (`warn`) | "Die Steigung beträgt 20 %. Der Weg ist für Rollstuhlfahrende nicht geeignet." (English: "The slope is 20 %. …") |
+| another footpath | Erfüllt (`pass`) | "Der markierte Ort liegt auf einem Gehweg ohne starke Steigung." |
+| no footpath | Nicht erfüllt (`fail`) | "Der markierte Ort liegt nicht auf einem Gehweg." (`outside`) |
+
+With a "Hinweis" the proposal can still be created.
+
+How it works:
+
+- **The value does not decide the result, the `status` does.** In the
+  example, the GIS sets `"status": "warn"` on footpath parts that are too
+  steep (say over 6 %). Only these get the `warn` message with the slope.
+  Footpaths without a status are "Erfüllt" and get the `pass` message, or
+  just "Erfüllt" if there is no `pass` message.
+- **The `pass` message can show values too**, if the footpath polygons have
+  the field: with `"slope": "3"` on the normal footpaths,
+  `pass: { de: "Die Steigung beträgt %{slope} %. Der Weg ist geeignet.", en: "…" }`
+  shows "Die Steigung beträgt 3 %. Der Weg ist geeignet." In the example the
+  normal footpaths have no `slope`, so their `pass` message must not use
+  `%{slope}` (it would show "–").
+- **The values come from the feature whose message is shown.** If several
+  polygons of the criterion overlap at the point, that is the one with the
+  worst status (as for `message_key`).
+- **Formatting:** text values are shown exactly as they are: `"20"` →
+  "20". Numbers are shown with at most two decimals and the separators of the
+  user's language: `20` → "20", `20.5` → "20,5" (German) / "20.5" (English),
+  `1234.5` → "1.234,5". `true`/`false` → "Ja"/"Nein". So for whole numbers
+  text and number look the same; for decimals store a **number** (`20.5`),
+  not text (`"20,5"` would show "20,5" in English too).
+- **Missing value:** if the feature has no such field (or it is empty), a
+  dash appears: "Die Steigung beträgt – %". The same happens in `outside` and
+  `pass` messages of points that hit no polygon, so only use placeholders in
+  messages for points on a polygon (for `require`: `pass`, `warn`, `fail`,
+  `message_key`s; for `exclude`: `fail`, `warn`, `message_key`s).
+- **Field names are case-sensitive** and must match the data exactly
+  (`slope` ≠ `Slope`). ArcGIS often uses uppercase field names; write them
+  the same way under `fields:` and in the placeholder.
+- **Checked when the check loads:** a placeholder whose field is not listed
+  under `fields:` (for example a typo) stops the check from loading with
+  "message warn de uses %{slop}, which is not listed under fields (slope)".
+  This way a typo never reaches users.
+- **Only listed fields** can appear in texts, so internal attributes in the
+  data cannot be shown by accident. Values are shown as plain text; HTML in
+  the data is not interpreted.
+- **Map data:** with GeoJSON files, the page only receives `criterion_id` and
+  `status` of each polygon for the map; the other fields (including the
+  values) stay on the server. With ArcGIS, the map loads the polygons
+  directly from the ArcGIS service, as before. Anyone who has the layer URL
+  can read all its fields there anyway.
+
 ### Coverage layer
 
 - One or more polygons; only `data_version` is read (and `name` for your own
@@ -638,8 +775,8 @@ Consequences:
 New check:
 
 - [ ] Geodata: constraints with `criterion_id`/`status`/optional `message_key`/`data_version` + coverage
-- [ ] `config/prerequisite_checks.yml`: entry under `checks:` with quoted `"yes"`/`"no"`; every criterion with `rule: exclude` or `rule: require` and messages in de and en
-- [ ] `config/locales/custom/de/prerequisite_checks.yml` and `en/`: check name, content block name, 4 setting labels, questions (text, blocked, warning), criteria
+- [ ] `config/prerequisite_checks.yml`: entry under `checks:`, questions with `show_if`/`stop_if`/`warn_if`; every criterion with `rule: exclude` or `rule: require` and messages in de and en
+- [ ] `config/locales/custom/de/prerequisite_checks.yml` and `en/`: check name, content block name, 4 setting labels, questions (text, stop_message, warn_message), criteria
 - [ ] `app/components/custom/admin/settings/map_tab_component.rb`: 4 `i18n-tasks-use` lines
 - [ ] `bin/rspec spec/i18n_spec.rb spec/lib/custom spec/requests/custom`
 - [ ] Deploy (runs `rake settings:add_new_settings`), restart
@@ -658,9 +795,14 @@ New check:
 | Everything "Unbekannt" | Point outside the coverage area, or coordinates in the GeoJSON swapped (must be [longitude, latitude]) |
 | "Prüfung derzeit nicht verfügbar" | Layer URL wrong or not reachable; details in the Rails log (`[PrerequisiteChecks]`) |
 | Check page fails with "missing or unknown rule" | A criterion in `config/prerequisite_checks.yml` has no `rule:` or a typo (allowed: `exclude`, `require`) |
-| Check page fails with "must be \"yes\" or \"no\" (quoted)" or "must be different" | `blocking_answer`/`warning_answer` not quoted, or both the same answer |
+| Check page fails with "renamed to stop_if" / "renamed to warn_if" | Old key names in `config/prerequisite_checks.yml`: use `stop_if`/`warn_if` |
+| Check page fails with "unknown key … (texts go in the locale files …)" | A text (`text`, `stop_message`, `warn_message`) in `config/prerequisite_checks.yml`: move it to the locale files |
+| Check page fails with "is not ja/nein" or "must be different" | An answer other than ja/nein/yes/no, or `stop_if` and `warn_if` with the same answer |
 | Check page fails with "question ids used more than once" | Two combined question sets contain the same question id |
-| A warning shows a general text instead of yours | No `warning:` for the question in the locale files (or `warn_message` in the content block) |
+| A stop or warning shows a general text instead of yours | No `stop_message:`/`warn_message:` for the question in the locale files (or in the content block); old names `blocked:`/`warning:` are no longer read |
+| Check page fails with "uses %{…}, which is not listed under fields" | A placeholder in a message without its field under `fields:`, or a typo in one of the two |
+| A message shows "–" instead of a value | The feature has no such field, it is empty, or the name differs in case (`Slope` vs `slope`). Or the message is used for a point on no polygon (`outside`, `pass` of `exclude`) |
+| A decimal is shown with a point in German ("20.5") | The value is stored as text in the data (`"20.5"`). Store it as a number (`20.5`) |
 | Every point fails a `require` criterion | `criterion_id` in the data does not match, or the layer has no polygons of that criterion |
 
 Further reading in the code:

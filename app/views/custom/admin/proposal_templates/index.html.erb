@@ -64,10 +64,10 @@
                               class: "button hollow" %>
                   <%= link_to t("admin.actions.edit"),
                               edit_admin_proposal_template_path(template) %>
-                  <%= link_to t("admin.actions.destroy"),
+                  <%= link_to t("admin.actions.delete"),
                               admin_proposal_template_path(template),
                               method: :delete,
-                              data: { confirm: t("admin.actions.confirm") } %>
+                              data: { confirm: t("admin.actions.confirm_delete", name: template.title) } %>
                 </div>
               </td>
             </tr>

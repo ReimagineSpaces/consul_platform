@@ -1,5 +1,7 @@
 en:
   custom:
     proposals:
+      index:
+        map_of_proposals: "Map of proposals"
       map:
         arcgis_layer: "Show ideas from ArcGIS"

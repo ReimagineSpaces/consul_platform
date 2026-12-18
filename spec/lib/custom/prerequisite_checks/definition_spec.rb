@@ -139,6 +139,69 @@ describe PrerequisiteChecks::Definition do
     end
   end
 
+  describe "questions in the YAML file" do
+    def build(question)
+      PrerequisiteChecks::Definition.new("example", "questions" => [question])
+    end
+
+    it "uses the same keys and answers as content blocks" do
+      check = build("id" => "a", "show_if" => { "b" => "ja" }, "stop_if" => false, "warn_if" => "yes")
+
+      question = check.questions.first
+      expect(question.show_if).to eq("b" => "yes")
+      expect(question.blocking_answer).to eq "no"
+      expect(question.warning_answer).to eq "yes"
+    end
+
+    it "names the new key for the old names and rejects unknown keys" do
+      error = PrerequisiteChecks::Error
+
+      expect { build("id" => "a", "blocking_answer" => "no") }.to raise_error error, /renamed to stop_if/
+      expect { build("id" => "a", "warning_answer" => "no") }.to raise_error error, /renamed to warn_if/
+      expect { build("id" => "a", "stop_message" => "x") }.to raise_error error, /locale files/
+      expect { build("id" => "a", "stop" => "no") }.to raise_error error, /allowed: id, show_if/
+    end
+
+    it "rejects invalid and equal answers" do
+      error = PrerequisiteChecks::Error
+
+      expect { build("id" => "a", "warn_if" => "maybe") }.to raise_error error, /not ja\/nein/
+      expect { build("id" => "a", "show_if" => { "b" => "x" }) }.to raise_error error, /show_if b/
+      expect { build("id" => "a", "warn_if" => "ja", "stop_if" => "yes") }
+        .to raise_error error, /must be different/
+      expect { build("id" => "a", "warn_if" => "ja", "stop_if" => "nein") }.not_to raise_error
+    end
+  end
+
+  describe "field values in messages" do
+    def build(options)
+      criteria = { "footpath" => { "rule" => "require" }.merge(options) }
+      PrerequisiteChecks::Definition.new("example", "criteria" => criteria)
+    end
+
+    it "fills in listed fields and shows a dash for missing values" do
+      check = build("fields" => ["slope", "name"],
+                    "messages" => { "warn" => { "en" => "%{name}: slope %{slope} %" }})
+
+      expect(check.criterion_fields("footpath")).to eq %w[slope name]
+      expect(check.criterion_message("footpath", "warn", nil, { "slope" => 12, "name" => "Weg 1" }))
+        .to eq "Weg 1: slope 12 %"
+      expect(check.criterion_message("footpath", "warn", nil, { "slope" => 0.5 })).to eq "–: slope 0.5 %"
+      expect(check.criterion_message("footpath", "warn")).to eq "–: slope – %"
+    end
+
+    it "rejects placeholders for fields that are not listed and invalid field lists" do
+      error = PrerequisiteChecks::Error
+
+      expect { build("messages" => { "warn" => { "de" => "%{slope} %" }}) }
+        .to raise_error error, /message warn de uses %\{slope\}, which is not listed under fields \(none\)/
+      expect { build("fields" => ["width"], "messages" => { "warn" => "%{slope}" }) }
+        .to raise_error error, /%\{slope\}.*\(width\)/
+      expect { build("fields" => "slope") }.to raise_error error, /fields must be a list/
+      expect { build("fields" => ["slope gradient"]) }.to raise_error error, /fields must be a list/
+    end
+  end
+
   describe "combined question sets" do
     it "joins several sets in order" do
       config = YAML.safe_load(<<~YAML, aliases: true)
@@ -147,7 +210,7 @@ describe PrerequisiteChecks::Definition do
             - id: first
           b: &b
             - id: second
-              blocking_answer: "no"
+              stop_if: "no"
         check:
           questions: [*a, *b]
       YAML
@@ -155,18 +218,6 @@ describe PrerequisiteChecks::Definition do
       check = PrerequisiteChecks::Definition.new("example", config["check"])
 
       expect(check.yaml_question_ids).to eq %w[first second]
-    end
-
-    it "rejects unquoted or equal blocking and warning answers" do
-      build = ->(question) { PrerequisiteChecks::Definition.new("example", "questions" => [question]) }
-      error = PrerequisiteChecks::Error
-
-      expect { build.call("id" => "a", "warning_answer" => true) }.to raise_error error, /quoted/
-      expect { build.call("id" => "a", "warning_answer" => "yes", "blocking_answer" => "yes") }
-        .to raise_error error, /must be different/
-      expect do
-        build.call("id" => "a", "warning_answer" => "yes", "blocking_answer" => "no")
-      end.not_to raise_error
     end
 
     it "rejects a question id used twice" do
@@ -194,14 +245,16 @@ describe PrerequisiteChecks::Definition do
     end
   end
 
-  it "has German and English texts for every warning_answer in config/prerequisite_checks.yml" do
+  it "has German and English texts for every stop_if and warn_if in config/prerequisite_checks.yml" do
     PrerequisiteChecks.keys.each do |key|
       Array(PrerequisiteChecks.configs.fetch(key)["questions"]).flatten.each do |question|
-        next unless question["warning_answer"]
+        { "stop_if" => "stop_message", "warn_if" => "warn_message" }.each do |answer_key, text|
+          next unless question.key?(answer_key)
 
-        %i[de en].each do |locale|
-          text_key = "custom.prerequisite_checks.questions.#{question["id"]}.warning"
-          expect(I18n.exists?(text_key, locale)).to be(true), "#{key}: #{text_key} (#{locale})"
+          %i[de en].each do |locale|
+            text_key = "custom.prerequisite_checks.questions.#{question["id"]}.#{text}"
+            expect(I18n.exists?(text_key, locale)).to be(true), "#{key}: #{text_key} (#{locale})"
+          end
         end
       end
     end

@@ -159,7 +159,7 @@ describe "Proposal prerequisite checks" do
            params: { answers: { private_property: "yes", is_owner: "no", owner_consent: "no" }}
 
       expect(response.body).to include 'data-result-status="fail"'
-      blocked_message = I18n.t("custom.prerequisite_checks.questions.owner_consent.blocked")
+      blocked_message = I18n.t("custom.prerequisite_checks.questions.owner_consent.stop_message")
       expect(response.body).to include CGI.escapeHTML(blocked_message)
     end
 
